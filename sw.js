@@ -1,0 +1,146 @@
+/* ============================================================
+   아이들 일정 · 비스킷 — Service Worker (sw.js)
+   ------------------------------------------------------------
+   · 같은 출처(앱 파일·아이콘·MP3 스프라이트)만 캐시합니다.
+   · Supabase 등 외부 API 와 /rest/v1 요청은 절대 가로채거나 캐시하지 않습니다.
+   · 모든 경로는 self.registration.scope 기준 상대 경로 → GitHub Pages 의
+     /<repo>/ 하위 경로와 루트 도메인 모두에서 그대로 동작합니다.
+   · 앱 파일을 수정해 배포할 때는 아래 VERSION 을 올려 주세요.
+     (브라우저가 sw.js 변경을 감지해 새 캐시로 교체합니다)
+   ============================================================ */
+'use strict';
+
+const VERSION = 'v1.0.0';
+const CACHE_PREFIX = 'pwa-kids-';
+const CACHE = CACHE_PREFIX + VERSION;
+
+const ASSETS = [
+  './',
+  './index.html',
+  './styles.css',
+  './config.js',
+  './sync.js',
+  './data.js',
+  './hanja-strokes.js',
+  './audio.js',
+  './sound.js',
+  './stroke-lab.js',
+  './app.js',
+  './manifest.json',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/icon-maskable-512.png',
+  './icons/apple-touch-icon-180.png',
+  './audio/rye_words.mp3',
+  './audio/yeo_pron_us.mp3',
+  './audio/yeo_pron_gb.mp3',
+  './audio/yeo_pron_in.mp3',
+  './audio/yeo_words.mp3',
+  './biscuit-jump/',
+  './biscuit-jump/index.html',
+  './biscuit-jump/styles.css',
+  './biscuit-jump/sprites.js',
+  './biscuit-jump/sound.js',
+  './biscuit-jump/game.js'
+];
+
+function absolute(path) {
+  return new URL(path, self.registration.scope).href;
+}
+
+/* ---------- install: 셸 자산 미리 받아 두기 ---------- */
+self.addEventListener('install', (event) => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    await Promise.all(ASSETS.map(async (path) => {
+      const url = absolute(path);
+      try {
+        const res = await fetch(new Request(url, { cache: 'reload' }));
+        if (res && res.ok) await cache.put(url, res.clone());
+      } catch (e) { /* 한 파일이 실패해도 나머지는 캐시 */ }
+    }));
+    await self.skipWaiting();
+  })());
+});
+
+/* ---------- activate: 예전 버전 캐시 정리 ---------- */
+self.addEventListener('activate', (event) => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(
+      keys.filter((k) => k.indexOf(CACHE_PREFIX) === 0 && k !== CACHE)
+        .map((k) => caches.delete(k))
+    );
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('message', (event) => {
+  if (event && event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
+/* ---------- fetch ---------- */
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+
+  let url;
+  try { url = new URL(req.url); } catch (e) { return; }
+
+  /* 외부 출처(Supabase·폰트 CDN 등)와 동기화 API는 손대지 않고 그대로 통과 */
+  if (url.origin !== self.location.origin) return;
+  if (/(^|\/)(rest|auth|realtime|storage)\/v1\//.test(url.pathname)) return;
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
+
+  /* 페이지 이동(HTML): 네트워크 우선 → 오프라인이면 캐시 셸 */
+  if (req.mode === 'navigate') {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE);
+      try {
+        const fresh = await fetch(req);
+        if (fresh && fresh.ok) {
+          cache.put(req, fresh.clone()).catch(() => {});
+        }
+        return fresh;
+      } catch (e) {
+        const hit = await cache.match(req, { ignoreSearch: true });
+        if (hit) return hit;
+        const shell = await cache.match(absolute('./index.html'));
+        if (shell) return shell;
+        return new Response(
+          '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+          '<body style="font-family:-apple-system,\'Apple SD Gothic Neo\',sans-serif;padding:40px 24px;text-align:center;color:#133c3c;background:#f4f5f2">' +
+          '<h2 style="margin:0 0 8px">오프라인이에요</h2><p style="color:#6b7876">처음 한 번은 인터넷에 연결해 앱을 열어 주세요.</p></body>',
+          { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
+        );
+      }
+    })());
+    return;
+  }
+
+  /* 정적 자산: 캐시 우선(빠른 실행) + 뒤에서 조용히 갱신 */
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    const hit = await cache.match(req, { ignoreSearch: true });
+    if (hit) {
+      /* 주의: event.waitUntil 은 dispatch 가 끝난 뒤(await 다음) 호출하면
+         InvalidStateError 가 날 수 있으므로 여기서는 기다리지 않고 조용히 갱신만 한다 */
+      try {
+        fetch(req).then((fresh) => {
+          if (fresh && fresh.ok) return cache.put(req, fresh.clone());
+          return null;
+        }).catch(() => {});
+      } catch (e) {}
+      return hit;
+    }
+    try {
+      const fresh = await fetch(req);
+      if (fresh && fresh.ok) cache.put(req, fresh.clone()).catch(() => {});
+      return fresh;
+    } catch (e) {
+      return new Response('', { status: 504, statusText: 'offline' });
+    }
+  })());
+});

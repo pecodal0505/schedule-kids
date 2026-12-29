@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ko" data-wide data-pwa-surface="game">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1c1430">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="비스킷 점프">
+<meta name="format-detection" content="telephone=no">
+<title>비스킷 점프</title>
+
+<!-- PWA (일정 앱과 같은 manifest/icon 을 공유) -->
+<link rel="manifest" href="../manifest.json">
+<link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png">
+
+<!-- 웹폰트: Galmuri11 + Press Start 2P (CDN이 막히면 시스템 한글 폰트로 대체) -->
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap">
+
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<div id="probe" aria-hidden="true"></div>
+<div id="cabinet">
+  <div id="bezel">
+    <div id="screen" class="who-rye">
+      <a id="back-link" class="back-link" href="../index.html" aria-label="일정으로 돌아가기">← 일정으로</a>
+      <canvas id="game" width="180" height="384" aria-label="비스킷 점프 게임 화면">비스킷 점프를 하려면 자바스크립트가 필요해요.</canvas>
+      <div class="scanlines" aria-hidden="true"></div>
+
+      <!-- 인게임 HUD -->
+      <div id="hud" class="layer hidden" aria-hidden="true">
+        <div class="hud-top">
+          <div class="scorebox">
+            <span class="lbl">SCORE</span>
+            <span id="score" class="score">00000</span>
+            <span class="hbox"><span id="height">0</span><span class="unit">m</span></span>
+          </div>
+          <div class="hud-btns">
+            <button id="btn-mute" class="icon-btn" type="button" aria-label="소리 켜기/끄기" aria-pressed="false">
+              <svg class="ico ico-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.2 6a8.6 8.6 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              <svg class="ico ico-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </button>
+            <button id="btn-pause" class="icon-btn" type="button" aria-label="일시정지">
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 타이틀 -->
+      <div id="title" class="layer">
+        <div class="logo-wrap">
+          <h1 class="logo">비스킷 점프</h1>
+          <p class="tagline">고양이 비스킷과 구름 위 모험</p>
+        </div>
+        <div class="spacer"></div>
+        <div class="pick" role="group" aria-label="플레이어 선택">
+          <button id="pick-rye" class="pick-btn rye is-on" type="button">려은</button>
+          <button id="pick-yeo" class="pick-btn yeo" type="button">여립</button>
+        </div>
+        <button id="btn-play" class="big-btn" type="button">PLAY</button>
+        <div class="bests">
+          <div class="best-card rye"><span class="nm">려은</span><span id="best-rye" class="val">0</span></div>
+          <div class="best-card yeo"><span class="nm">여립</span><span id="best-yeo" class="val">0</span></div>
+          <div class="best-card all"><span class="nm">최고</span><span id="best-all" class="val">0</span></div>
+        </div>
+      </div>
+
+      <!-- 일시정지 -->
+      <div id="pause" class="layer dim hidden">
+        <div class="card">
+          <h2>일시정지</h2>
+          <button id="btn-resume" class="big-btn" type="button">계속하기</button>
+          <button id="btn-quit" class="ghost-btn" type="button">그만두기</button>
+        </div>
+      </div>
+
+      <!-- 게임 끝 -->
+      <div id="over" class="layer dim hidden">
+        <div class="card">
+          <h2>게임 끝!</h2>
+          <div id="new-record" class="new-record hidden">신기록!</div>
+          <div class="over-row"><span class="lbl">SCORE</span><span id="over-score" class="num">0</span></div>
+          <div class="over-row"><span class="lbl">BEST</span><span id="over-best" class="num">0</span></div>
+          <div id="over-meta" class="over-meta">높이 0m · 려은</div>
+          <button id="btn-retry" class="big-btn" type="button">다시하기</button>
+          <button id="btn-home" class="ghost-btn" type="button">처음으로</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="../config.js"></script>
+<script src="../sync.js"></script>
+<script src="sprites.js"></script>
+<script src="sound.js"></script>
+<script src="game.js"></script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(function () {});
+    });
+  }
+</script>
+</body>
+</html>
