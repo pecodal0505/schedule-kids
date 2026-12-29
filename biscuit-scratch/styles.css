@@ -357,7 +357,7 @@ img { -webkit-user-drag: none; }
   width: 100%;
   max-width: 596px;
   margin: 2px auto 6px;
-  padding: 6px 12px 10px;
+  padding: 6px 12px 21px;
   border-radius: 18px;
   background: rgba(255, 253, 248, 0.94);
   box-shadow: var(--shadow);
@@ -427,7 +427,7 @@ img { -webkit-user-drag: none; }
 .goal-flag {
   position: absolute;
   left: 50%;
-  top: -18px;
+  top: 15px;
   transform: translateX(-50%);
   padding: 1px 7px;
   border-radius: 999px;
@@ -644,7 +644,7 @@ img { -webkit-user-drag: none; }
 .result-title { font-family: var(--font-logo); font-size: 20px; color: var(--ink); line-height: 1.25; }
 .lose-msg { font-size: 13.5px; font-weight: 800; color: var(--coral-deep); }
 
-.lose-meter { position: relative; height: 12px; border-radius: 999px; background: #ecdfc8; margin: 2px 18px 0; box-shadow: inset 0 1px 2px rgba(90, 56, 20, 0.18); }
+.lose-meter { position: relative; height: 12px; border-radius: 999px; background: #ecdfc8; margin: 18px 22px 0; box-shadow: inset 0 1px 2px rgba(90, 56, 20, 0.18); }
 .lose-meter-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #f08a6a, #f3b43f); }
 .lose-meter-goal {
   position: absolute; left: 80%; top: -15px; transform: translateX(-50%);

@@ -78,6 +78,7 @@
     var AC = window.AudioContext || window.webkitAudioContext || null;
     var ctx = null, master = null, musicBus = null, sfxBus = null, comp = null;
     var noiseBuf = null, runGain = null, muted = false;
+    var hold = false; /* 일시정지 중에는 자동 resume 금지 */
     var lastMissAt = -1;
 
     function ensure() {
@@ -97,7 +98,7 @@
           for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
         } catch (e) { ctx = null; master = null; }
       }
-      if (ctx && ctx.state === 'suspended' && ctx.resume) { try { ctx.resume(); } catch (e2) {} }
+      if (ctx && ctx.state === 'suspended' && ctx.resume && !hold) { try { ctx.resume(); } catch (e2) {} }
       return ctx;
     }
     function hasCtx() { return !!ctx; }
@@ -112,8 +113,8 @@
       }
     }
     function isMuted() { return muted; }
-    function suspend() { if (ctx && ctx.suspend) { try { ctx.suspend(); } catch (e) {} } }
-    function resume() { if (ctx && ctx.resume) { try { ctx.resume(); } catch (e) {} } }
+    function suspend() { hold = true; if (ctx && ctx.suspend) { try { ctx.suspend(); } catch (e) {} } }
+    function resume() { hold = false; if (ctx && ctx.resume) { try { ctx.resume(); } catch (e) {} } }
 
     function beginRun() {
       if (!ensure()) return null;
@@ -226,6 +227,7 @@
 
     /* ---------- 효과음 ---------- */
     function sfx(name, a, b) {
+      if (hold) return;
       if (!ensure() || muted) return;
       var t0 = ctx.currentTime + 0.004;
       var bus = sfxBus;
@@ -1103,6 +1105,8 @@
 
     var chart = BS.buildChart(song);
     g = makeRun(chart, song);
+    $('judge-pop').textContent = '';
+    $('judge-pop').className = 'judge-pop';
     layout();
     g.lastCt = 0;
 
