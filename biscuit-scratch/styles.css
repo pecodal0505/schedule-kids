@@ -524,6 +524,28 @@ img { -webkit-user-drag: none; }
   100% { opacity: 0; transform: translate(-50%, -14px) scale(0.96); }
 }
 
+/* 오디오 도움말 (iOS 가 오디오를 아직 못 깨웠을 때만 잠깐 보임) */
+.audio-tip {
+  position: absolute;
+  left: 50%; top: 10px;
+  transform: translateX(-50%);
+  max-width: calc(100% - 24px);
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(59, 42, 28, 0.86);
+  color: #fff3d6;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(40, 22, 6, 0.35);
+  z-index: 8;
+  pointer-events: none;
+  animation: audioTipIn 0.24s ease-out;
+}
+@keyframes audioTipIn { 0% { opacity: 0; transform: translate(-50%, -6px); } 100% { opacity: 1; transform: translate(-50%, 0); } }
+
 /* 발바닥 패드 */
 .paw-pad {
   flex: 0 0 auto;

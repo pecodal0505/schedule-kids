@@ -81,8 +81,47 @@
     var hold = false; /* 일시정지 중에는 자동 resume 금지 */
     var lastMissAt = -1;
 
+    /* iOS 16.4+/17+ Safari: audio session 기본값('auto' → 'ambient')은 아이폰의
+       무음 스위치(또는 iPhone 15+ 무음 모드)가 켜져 있으면 Web Audio 를 통째로 음소거한다.
+       'playback' 으로 선언해야 음악 앱처럼 무음 모드에서도 소리가 난다. */
+    function setPlaybackSession() {
+      try {
+        if (typeof navigator !== 'undefined' && navigator.audioSession && navigator.audioSession.type !== 'playback') {
+          navigator.audioSession.type = 'playback';
+        }
+      } catch (e) {}
+    }
+
+    /* iOS 고전 언락: suspended/interrupted 에서 1프레임짜리 무음 버퍼를 한 번 흘려보내
+       오디오 하드웨어를 깨운다. (소리는 들리지 않음) */
+    function kickSilentBuffer() {
+      if (!ctx) return;
+      try {
+        var b = ctx.createBuffer(1, 1, 22050);
+        var s = ctx.createBufferSource();
+        if (!b || !s) return;
+        s.buffer = b;
+        s.connect(ctx.destination);
+        s.start(0);
+      } catch (e) {}
+    }
+
+    /* iOS Safari 는 백그라운드·전화 후에 'suspended' 가 아니라 'interrupted' 상태가 된다 */
+    function isSuspended() { return !!ctx && (ctx.state === 'suspended' || ctx.state === 'interrupted'); }
+    function isRunning() { return !!ctx && ctx.state === 'running'; }
+
+    function tryResume() {
+      if (!ctx || !ctx.resume || hold) return;
+      kickSilentBuffer();
+      try {
+        var p = ctx.resume();
+        if (p && typeof p.then === 'function') p.then(function () { if (isRunning()) hideAudioTip(); }, function () {});
+      } catch (e) {}
+    }
+
     function ensure() {
       if (!AC) return null;
+      setPlaybackSession();
       if (!ctx) {
         try {
           ctx = new AC();
@@ -90,15 +129,16 @@
           comp.threshold.value = -16; comp.knee.value = 18; comp.ratio.value = 5; comp.attack.value = 0.004; comp.release.value = 0.2;
           master = ctx.createGain(); master.gain.value = muted ? 0 : 0.9;
           master.connect(comp); comp.connect(ctx.destination);
-          musicBus = ctx.createGain(); musicBus.gain.value = 0.9; musicBus.connect(master);
+          musicBus = ctx.createGain(); musicBus.gain.value = 1.25; musicBus.connect(master);
           sfxBus = ctx.createGain(); sfxBus.gain.value = 0.9; sfxBus.connect(master);
           var len = Math.floor(ctx.sampleRate * 0.6);
           noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
           var d = noiseBuf.getChannelData(0);
           for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+          ctx.onstatechange = function () { if (isRunning()) hideAudioTip(); };
         } catch (e) { ctx = null; master = null; }
       }
-      if (ctx && ctx.state === 'suspended' && ctx.resume && !hold) { try { ctx.resume(); } catch (e2) {} }
+      if (isSuspended() && !hold) tryResume();
       return ctx;
     }
     function hasCtx() { return !!ctx; }
@@ -114,12 +154,20 @@
     }
     function isMuted() { return muted; }
     function suspend() { hold = true; if (ctx && ctx.suspend) { try { ctx.suspend(); } catch (e) {} } }
-    function resume() { hold = false; if (ctx && ctx.resume) { try { ctx.resume(); } catch (e) {} } }
+    function resume() {
+      hold = false;
+      if (!ctx || !ctx.resume) return;
+      kickSilentBuffer();
+      try {
+        var p = ctx.resume();
+        if (p && typeof p.then === 'function') p.then(function () { if (isRunning()) hideAudioTip(); }, function () {});
+      } catch (e) {}
+    }
 
     function beginRun() {
       if (!ensure()) return null;
       if (runGain) { try { runGain.disconnect(); } catch (e) {} }
-      runGain = ctx.createGain(); runGain.gain.value = 0.92; runGain.connect(musicBus);
+      runGain = ctx.createGain(); runGain.gain.value = 1.0; runGain.connect(musicBus);
       return runGain;
     }
     function endRun() {
@@ -152,14 +200,14 @@
       var o1 = ctx.createOscillator(), g1 = ctx.createGain();
       o1.type = 'triangle'; o1.frequency.setValueAtTime(f, t0);
       g1.gain.setValueAtTime(0.0001, t0);
-      g1.gain.linearRampToValueAtTime(0.17, t0 + 0.012);
-      g1.gain.exponentialRampToValueAtTime(0.09, t0 + Math.min(hold * 0.45, 0.32));
+      g1.gain.linearRampToValueAtTime(0.19, t0 + 0.012);
+      g1.gain.exponentialRampToValueAtTime(0.10, t0 + Math.min(hold * 0.45, 0.32));
       g1.gain.exponentialRampToValueAtTime(0.0001, t0 + hold);
       o1.connect(g1); g1.connect(bus); o1.start(t0); o1.stop(t0 + hold + 0.05);
       var o2 = ctx.createOscillator(), g2 = ctx.createGain();
       o2.type = 'sine'; o2.frequency.setValueAtTime(f * 2, t0);
       g2.gain.setValueAtTime(0.0001, t0);
-      g2.gain.linearRampToValueAtTime(0.048, t0 + 0.008);
+      g2.gain.linearRampToValueAtTime(0.055, t0 + 0.008);
       g2.gain.exponentialRampToValueAtTime(0.0001, t0 + Math.min(hold * 0.7, 0.55));
       o2.connect(g2); g2.connect(bus); o2.start(t0); o2.stop(t0 + hold + 0.05);
     }
@@ -170,11 +218,11 @@
       var d = Math.max(0.16, dur * 1.15);
       var o = ctx.createOscillator(), g = ctx.createGain();
       o.type = 'triangle'; o.frequency.setValueAtTime(f, t0);
-      g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(0.155, t0 + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+      g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(0.17, t0 + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
       o.connect(g); g.connect(bus); o.start(t0); o.stop(t0 + d + 0.04);
       var o2 = ctx.createOscillator(), g2 = ctx.createGain();
       o2.type = 'sine'; o2.frequency.setValueAtTime(f, t0);
-      g2.gain.setValueAtTime(0.0001, t0); g2.gain.linearRampToValueAtTime(0.085, t0 + 0.012); g2.gain.exponentialRampToValueAtTime(0.0001, t0 + d * 0.9);
+      g2.gain.setValueAtTime(0.0001, t0); g2.gain.linearRampToValueAtTime(0.095, t0 + 0.012); g2.gain.exponentialRampToValueAtTime(0.0001, t0 + d * 0.9);
       o2.connect(g2); g2.connect(bus); o2.start(t0); o2.stop(t0 + d + 0.04);
     }
     function playChord(t0, midis, dur) {
@@ -185,7 +233,7 @@
         var f = 440 * Math.pow(2, (midis[i] - 69) / 12);
         var o = ctx.createOscillator(), g = ctx.createGain();
         o.type = 'sine'; o.frequency.setValueAtTime(f, t0);
-        g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(0.032, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d * 1.2);
+        g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(0.04, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d * 1.2);
         o.connect(g); g.connect(bus); o.start(t0); o.stop(t0 + d * 1.2 + 0.04);
       }
     }
@@ -194,7 +242,7 @@
       var bus = runGain || musicBus;
       var o = ctx.createOscillator(), g = ctx.createGain();
       o.type = 'sine'; o.frequency.setValueAtTime(140, t0); o.frequency.exponentialRampToValueAtTime(46, t0 + 0.11);
-      g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(0.125, t0 + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.14);
+      g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(0.14, t0 + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.14);
       o.connect(g); g.connect(bus); o.start(t0); o.stop(t0 + 0.18);
     }
     function playTick(t0, accent) {
@@ -203,7 +251,7 @@
       var src = ctx.createBufferSource(); src.buffer = noiseBuf;
       var hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = accent ? 6800 : 8200;
       var g = ctx.createGain();
-      var v = accent ? 0.04 : 0.024;
+      var v = accent ? 0.045 : 0.028;
       g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(v, t0 + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.035);
       src.connect(hp); hp.connect(g); g.connect(bus);
       src.start(t0, Math.random() * 0.3); src.stop(t0 + 0.06);
@@ -283,9 +331,13 @@
       }
     }
 
+    /* 스크립트가 로드되는 즉시(가능한 환경이면) 재생용 오디오 세션으로 선언 */
+    setPlaybackSession();
+
     return {
       ensure: ensure, hasCtx: hasCtx, now: now, setMuted: setMuted, isMuted: isMuted,
       suspend: suspend, resume: resume, beginRun: beginRun, endRun: endRun,
+      isRunning: isRunning, setPlaybackSession: setPlaybackSession,
       playEvent: playEvent, sfx: sfx
     };
   })();
@@ -1013,6 +1065,35 @@
     registerJudgement(n, kind, ct);
   }
 
+  /* ---------- 오디오 도움말 (iPhone 이 아직 오디오를 안 깨웠을 때) ---------- */
+  var audioTipTimer = null;
+  function hideAudioTip() {
+    if (audioTipTimer) { try { clearTimeout(audioTipTimer); } catch (e) {} audioTipTimer = null; }
+    var el = $('audio-tip');
+    if (el && !el.classList.contains('hidden')) el.classList.add('hidden');
+  }
+  function resetAudioTip() {
+    if (audioTipTimer) { try { clearTimeout(audioTipTimer); } catch (e) {} audioTipTimer = null; }
+    var el = $('audio-tip');
+    if (el) el.classList.add('hidden');
+  }
+  /* startRun 뒤 ~600ms 동안 AudioContext 가 running 이 아니면 살짝 도움말을 띄운다.
+     상태가 running 이 되는 순간(다음 프레임/statechange) 스스로 숨긴다. */
+  function updateAudioTip() {
+    if (!g || g.paused || g.finishing) { hideAudioTip(); return; }
+    if (Audio.isRunning()) { hideAudioTip(); return; }
+    var el = $('audio-tip');
+    if (!el) return;
+    if (!audioTipTimer && el.classList.contains('hidden')) {
+      audioTipTimer = setTimeout(function () {
+        audioTipTimer = null;
+        var e2 = $('audio-tip');
+        if (!e2) return;
+        if (g && !g.paused && !g.finishing && !Audio.isRunning()) e2.classList.remove('hidden');
+      }, 600);
+    }
+  }
+
   /* ---------- 스케줄러 & 프레임 ---------- */
   function scheduleTick() {
     if (!g || g.paused || g.finishing || g.finished) return;
@@ -1031,6 +1112,7 @@
     var ct = currentCt();
     var now = Audio.now();
     if (!g.paused) {
+      updateAudioTip();
       if (!g.finishing) {
         flushMisses(ct);
         if (ct >= g.chart.endTime) finishRun();
@@ -1084,6 +1166,7 @@
     try { clearTimeout(g.resultTimer); } catch (e) {}
     Audio.endRun();
     Audio.resume();
+    resetAudioTip();
     $('pause-overlay').classList.add('hidden');
     $('result-overlay').classList.add('hidden');
     $('countdown').classList.add('hidden');
@@ -1122,6 +1205,8 @@
     g.evIdx = 0;
     Audio.sfx('select');
     scheduleTick();
+    resetAudioTip();
+    updateAudioTip();
     g.schedTimer = setInterval(scheduleTick, 25);
     g.rafId = requestAnimationFrame(frame);
   }
@@ -1132,6 +1217,7 @@
     $('pause-overlay').classList.toggle('hidden', !p);
     if (p) {
       if (Audio.hasCtx()) Audio.suspend(); else g.pausedAt = Audio.now();
+      resetAudioTip();
       Audio.sfx('click');
     } else {
       if (Audio.hasCtx()) Audio.resume(); else g.startAt += Audio.now() - g.pausedAt;
@@ -1146,6 +1232,7 @@
     g.finished = true;
     clearInterval(g.schedTimer);
     Audio.endRun();
+    resetAudioTip();
 
     var score = BS.scoreOf(g.chart.totalNotes, g.counts);
     g.score = score;
@@ -1424,8 +1511,10 @@
 
   /* ============================== 이벤트 연결 ============================== */
   function bindEvents() {
-    /* 첫 터치에 오디오 깨우기 (iOS) */
+    /* 첫 터치에 오디오 깨우기 (iOS) — pointerdown 뿐 아니라 touchstart·click 도 */
     document.addEventListener('pointerdown', function () { Audio.ensure(); }, { passive: true });
+    document.addEventListener('touchstart', function () { Audio.ensure(); }, { passive: true });
+    document.addEventListener('click', function () { Audio.ensure(); }, { passive: true });
 
     /* 제목 화면 */
     $('pick-rye').addEventListener('click', function () { state.player = 'rye'; store(KEYS.player, 'rye'); Audio.sfx('click'); renderTitle(); });
