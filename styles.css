@@ -655,10 +655,14 @@ button { border: none; background: none; padding: 0; cursor: pointer; }
   * { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
 
-/* ---------- PWA: 🐾 비스킷 점프 링크 ---------- */
+/* ---------- PWA: 🐾 비스킷 점프 · 🎵 비스킷 스크래치 링크 ---------- */
+.head-links {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 6px;
+  margin-top: 8px;
+}
 .jump-link {
   display: inline-flex; align-items: center; gap: 4px;
-  margin-top: 8px; padding: 5px 11px;
+  padding: 5px 11px;
   border-radius: 999px;
   background: #fff3e2; border: 1px solid #f2ddbf;
   font-size: 12.5px; font-weight: 700; color: #8a5a2b; letter-spacing: -0.2px;
@@ -666,9 +670,18 @@ button { border: none; background: none; padding: 0; cursor: pointer; }
   box-shadow: 0 1px 2px rgba(138, 90, 43, 0.06);
 }
 .jump-link:active { transform: scale(0.97); background: #ffe9cf; }
+.jump-link.scratch-link {
+  background: #e3f5f2; border-color: #bfe4de; color: #1d625e;
+  box-shadow: 0 1px 2px rgba(29, 98, 94, 0.08);
+}
+.jump-link.scratch-link:active { background: #d2eeea; }
 .chip.jump-chip {
   text-decoration: none;
   background: #fff3e2; border: 1px dashed #e6c594; color: #8a5a2b;
 }
 .chip.jump-chip:active { background: #ffe9cf; }
+.chip.jump-chip.scratch-chip {
+  background: #e3f5f2; border-color: #a9d9d2; color: #1d625e;
+}
+.chip.jump-chip.scratch-chip:active { background: #d2eeea; }
 

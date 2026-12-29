@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="ko" data-wide data-pwa-surface="game">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fbf1df">
+<meta name="color-scheme" content="light">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="비스킷 스크래치">
+<meta name="format-detection" content="telephone=no">
+<title>비스킷 스크래치 · 아이들 일정</title>
+
+<!-- PWA (일정 앱과 같은 manifest/icon 을 공유) -->
+<link rel="manifest" href="../manifest.json">
+<link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png">
+
+<!-- 웹폰트: Jua(로고) + Pretendard (CDN이 막히면 시스템 한글 폰트로 대체) -->
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body class="who-rye">
+
+<!-- ================= 제목 / 곡 선택 화면 ================= -->
+<section id="screen-title" class="screen title-screen">
+  <header class="topbar">
+    <a class="back-link" href="../index.html" aria-label="일정으로 돌아가기">← 일정으로</a>
+    <div class="top-actions">
+      <div class="who-pick" role="group" aria-label="누가 플레이할까요?">
+        <button id="pick-rye" class="who-btn rye on" type="button" aria-pressed="true">려은</button>
+        <button id="pick-yeo" class="who-btn yeo" type="button" aria-pressed="false">여립</button>
+      </div>
+      <button id="btn-mute-title" class="icon-btn" type="button" aria-label="소리 끄기" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.2 6a8.6 8.6 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="logo-area">
+    <div class="logo-cat" aria-hidden="true">
+      <svg viewBox="0 0 120 78" role="img">
+        <path d="M22 28 L14 6 L36 18 Z" fill="#9b6c3f" stroke="#5d3b20" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M22 24 L19 13 L30 19 Z" fill="#e9a48c"/>
+        <path d="M98 28 L106 6 L84 18 Z" fill="#9b6c3f" stroke="#5d3b20" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M98 24 L101 13 L90 19 Z" fill="#e9a48c"/>
+        <ellipse cx="60" cy="42" rx="42" ry="33" fill="#9b6c3f" stroke="#5d3b20" stroke-width="3"/>
+        <path d="M20 32 Q30 8 46 20 Q34 26 30 46 Z" fill="#d97b2f"/>
+        <path d="M100 32 Q90 8 74 20 Q86 26 90 46 Z" fill="#d97b2f"/>
+        <ellipse cx="60" cy="56" rx="24" ry="17" fill="#fffaf0"/>
+        <path d="M46 26 L50 16 L55 26 L60 16 L65 26 L70 16 L74 26" fill="none" stroke="#3a251c" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        <ellipse cx="46" cy="40" rx="8" ry="8" fill="#d3dd5e" stroke="#3a251c" stroke-width="2.5"/>
+        <ellipse cx="74" cy="40" rx="8" ry="8" fill="#d3dd5e" stroke="#3a251c" stroke-width="2.5"/>
+        <ellipse cx="46" cy="40" rx="2.4" ry="5.6" fill="#281814"/>
+        <ellipse cx="74" cy="40" rx="2.4" ry="5.6" fill="#281814"/>
+        <path d="M55 50 L60 55 L65 50 Q60 48 55 50 Z" fill="#e9a48c"/>
+        <path d="M60 55 Q56 62 50 58 M60 55 Q64 62 70 58" fill="none" stroke="#5d3b20" stroke-width="2.4" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <h1 class="logo">비스킷 스크래치</h1>
+    <p class="tagline">고양이 비스킷과 소파 위 명화</p>
+  </div>
+
+  <div id="level-tabs" class="level-tabs" role="tablist" aria-label="난이도 선택">
+    <button class="lvl-tab easy on" type="button" role="tab" data-level="easy" aria-selected="true"><span class="lvl-ico">🌱</span>초급</button>
+    <button class="lvl-tab medium" type="button" role="tab" data-level="medium" aria-selected="false"><span class="lvl-ico">⭐</span>중급</button>
+    <button class="lvl-tab hard" type="button" role="tab" data-level="hard" aria-selected="false"><span class="lvl-ico">🔥</span>고급</button>
+  </div>
+
+  <div id="song-list" class="song-list" aria-label="곡 목록"></div>
+
+  <div class="title-foot">
+    <button id="btn-gallery" class="gallery-btn" type="button">
+      <span>🖼 명화 갤러리</span><span id="gallery-count" class="gallery-count">0/15</span>
+    </button>
+    <p id="title-hint" class="title-hint">80점을 넘기면 소파가 명화로 변신해요!</p>
+    <p class="title-credit">PC에서는 ← → 키 또는 A · L 키로도 칠 수 있어요</p>
+  </div>
+</section>
+
+<!-- ================= 플레이 화면 ================= -->
+<section id="screen-play" class="screen play-screen hidden">
+  <header class="play-hud">
+    <button id="btn-pause" class="icon-btn" type="button" aria-label="일시정지">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1.2" fill="currentColor"/></svg>
+    </button>
+    <div class="hud-song">
+      <span id="hud-art-name" class="hud-art">별이 빛나는 밤</span>
+      <span id="hud-song-name" class="hud-title">반짝반짝 작은 별</span>
+    </div>
+    <button id="btn-mute-play" class="icon-btn" type="button" aria-label="소리 끄기" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.2 6a8.6 8.6 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    </button>
+  </header>
+
+  <div id="score-wrap" class="score-wrap">
+    <div class="score-row">
+      <span class="score-label">점수</span>
+      <span id="live-score" class="score-num">0</span>
+      <span class="score-max">/ 100</span>
+      <span id="combo-badge" class="combo hidden">🔥 0 콤보</span>
+    </div>
+    <div class="meter" aria-hidden="true">
+      <div id="meter-fill" class="meter-fill"></div>
+      <div class="meter-goal"><span class="goal-flag">80 명화</span></div>
+    </div>
+  </div>
+
+  <div id="stage-wrap" class="stage-wrap">
+    <canvas id="stage" aria-label="비스킷 스크래치 게임 화면">비스킷 스크래치를 하려면 자바스크립트가 필요해요.</canvas>
+    <div id="countdown" class="countdown hidden" aria-live="polite">3</div>
+    <div id="judge-pop" class="judge-pop" aria-live="polite"></div>
+    <div id="goal-banner" class="goal-banner hidden">✨ 명화 완성선 돌파! ✨</div>
+  </div>
+
+  <div class="paw-pad">
+    <button id="paw-left" class="paw-btn left" type="button" aria-label="왼발로 긁기">
+      <span class="paw-ico" aria-hidden="true">
+        <svg viewBox="0 0 64 64"><ellipse cx="32" cy="42" rx="16" ry="12" fill="currentColor"/><ellipse cx="14" cy="28" rx="7" ry="9" fill="currentColor" transform="rotate(-24 14 28)"/><ellipse cx="32" cy="19" rx="7.5" ry="9.5" fill="currentColor"/><ellipse cx="50" cy="28" rx="7" ry="9" fill="currentColor" transform="rotate(24 50 28)"/></svg>
+      </span>
+      <span class="paw-label">왼발</span>
+      <span class="paw-key">← / A</span>
+    </button>
+    <button id="paw-right" class="paw-btn right" type="button" aria-label="오른발로 긁기">
+      <span class="paw-ico" aria-hidden="true">
+        <svg viewBox="0 0 64 64"><ellipse cx="32" cy="42" rx="16" ry="12" fill="currentColor"/><ellipse cx="14" cy="28" rx="7" ry="9" fill="currentColor" transform="rotate(-24 14 28)"/><ellipse cx="32" cy="19" rx="7.5" ry="9.5" fill="currentColor"/><ellipse cx="50" cy="28" rx="7" ry="9" fill="currentColor" transform="rotate(24 50 28)"/></svg>
+      </span>
+      <span class="paw-label">오른발</span>
+      <span class="paw-key">→ / L</span>
+    </button>
+  </div>
+
+  <!-- 일시정지 -->
+  <div id="pause-overlay" class="overlay hidden">
+    <div class="pause-card">
+      <div class="pause-cat" aria-hidden="true">🐱</div>
+      <h2>잠깐 쉬는 중</h2>
+      <p class="pause-sub">비스킷이 소파에서 기다리고 있어요</p>
+      <button id="btn-resume" class="big-btn primary" type="button">계속하기</button>
+      <button id="btn-quit" class="ghost-btn" type="button">그만두고 곡 목록으로</button>
+    </div>
+  </div>
+
+  <!-- 결과 -->
+  <div id="result-overlay" class="overlay hidden"></div>
+</section>
+
+<!-- ================= 명화 갤러리 ================= -->
+<section id="screen-gallery" class="screen gallery-screen hidden">
+  <header class="gal-head">
+    <button id="btn-gal-back" class="back-link" type="button">← 곡 선택</button>
+    <div class="gal-title-wrap">
+      <h1 class="gal-title">명화 갤러리</h1>
+      <span id="gal-count" class="gal-count">0 / 15</span>
+    </div>
+  </header>
+  <div class="gal-bar"><div id="gal-progress" class="gal-bar-fill"></div></div>
+  <p class="gal-desc">곡을 80점 이상으로 클리어하면 소파에 새겨진 명화가 이곳에 모여요!</p>
+  <div id="gal-grid" class="gal-grid"></div>
+  <div class="gal-foot">
+    <a class="back-link" href="../index.html">← 일정으로</a>
+  </div>
+</section>
+
+<!-- 라이트박스 -->
+<div id="lightbox" class="overlay hidden">
+  <div id="lb-body" class="lb-card"></div>
+</div>
+
+<script src="../config.js"></script>
+<script src="../sync.js"></script>
+<script src="./songs.js"></script>
+<script src="./game.js"></script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(function () {});
+    });
+  }
+</script>
+</body>
+</html>

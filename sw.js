@@ -10,7 +10,7 @@
    ============================================================ */
 'use strict';
 
-const VERSION = 'v1.0.0';
+const VERSION = 'v1.1.0';
 const CACHE_PREFIX = 'pwa-kids-';
 const CACHE = CACHE_PREFIX + VERSION;
 
@@ -41,7 +41,27 @@ const ASSETS = [
   './biscuit-jump/styles.css',
   './biscuit-jump/sprites.js',
   './biscuit-jump/sound.js',
-  './biscuit-jump/game.js'
+  './biscuit-jump/game.js',
+  './biscuit-scratch/',
+  './biscuit-scratch/index.html',
+  './biscuit-scratch/styles.css',
+  './biscuit-scratch/songs.js',
+  './biscuit-scratch/game.js',
+  './biscuit-scratch/art/starry-night.webp',
+  './biscuit-scratch/art/sunflowers.webp',
+  './biscuit-scratch/art/pyramids-sphinx.webp',
+  './biscuit-scratch/art/mona-lisa.webp',
+  './biscuit-scratch/art/eiffel-tower.webp',
+  './biscuit-scratch/art/pearl-earring-girl.webp',
+  './biscuit-scratch/art/the-thinker.webp',
+  './biscuit-scratch/art/statue-of-liberty.webp',
+  './biscuit-scratch/art/water-lilies.webp',
+  './biscuit-scratch/art/the-scream.webp',
+  './biscuit-scratch/art/creation-hands.webp',
+  './biscuit-scratch/art/great-wave.webp',
+  './biscuit-scratch/art/van-gogh-self-portrait.webp',
+  './biscuit-scratch/art/napoleon-alps.webp',
+  './biscuit-scratch/art/biscuit-mona-lisa.webp'
 ];
 
 function absolute(path) {

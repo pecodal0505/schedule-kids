@@ -909,13 +909,22 @@
       'aria-label': '비스킷 점프 게임 열기'
     }, '🐾 비스킷 점프');
   }
+  function scratchLink() {
+    return h('a', {
+      class: 'jump-link scratch-link', href: './biscuit-scratch/index.html',
+      'aria-label': '비스킷 스크래치 리듬게임 열기'
+    }, '🎵 비스킷 스크래치');
+  }
+  function gameLinks() {
+    return h('div', { class: 'head-links' }, jumpLink(), scratchLink());
+  }
   function parentHead() {
     return h('div', { class: 'page-head' },
       h('div', { class: 'head-top' },
         h('div', null,
           h('div', { class: 'head-date', text: fmtDateLong(T) }),
           h('div', { class: 'head-title', text: '아이들 일정' }),
-          jumpLink()
+          gameLinks()
         ),
         h('button', { class: 'pill-btn', type: 'button', 'data-act': 'to-kid' }, icon('eye'), '아이 보기')
       )
@@ -1385,7 +1394,7 @@
         h('div', null,
           h('div', { class: 'head-date', text: fmtDateLong(T) }),
           h('div', { class: 'head-title' }, h('span', { class: 'who-' + kid.theme, text: kid.name }), '의 일정'),
-          jumpLink()
+          gameLinks()
         ),
         h('button', { class: 'pill-btn', type: 'button', 'data-act': 'to-parent' }, '부모 보기')
       )
@@ -1414,6 +1423,10 @@
       class: 'chip jump-chip', href: './biscuit-jump/index.html',
       'aria-label': '비스킷 점프 게임 열기'
     }, '🐾 비스킷 점프'));
+    row.appendChild(h('a', {
+      class: 'chip jump-chip scratch-chip', href: './biscuit-scratch/index.html',
+      'aria-label': '비스킷 스크래치 리듬게임 열기'
+    }, '🎵 비스킷 스크래치'));
     return row;
   }
 

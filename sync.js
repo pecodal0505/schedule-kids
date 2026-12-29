@@ -2,7 +2,7 @@
    아이들 일정 · 비스킷 — 가족 클라우드 동기화 (sync.js)
    ------------------------------------------------------------
    · 의존성 없음. Supabase REST(/rest/v1/app_kv) 만 사용합니다.
-   · 동기화 대상: localStorage 키 중 'kidschk_*' 와 'bj_*' 만.
+   · 동기화 대상: localStorage 키 중 'kidschk_*', 'bj_*', 'bs_*' 만.
    · config.js 의 supabaseUrl / supabaseAnonKey / familyId 가 모두 비어 있으면
      "로컬 전용 모드" 로 조용히 동작합니다 (네트워크 요청 0회).
    · 충돌 규칙: 키 단위 last-write-wins (updated_at).
@@ -18,7 +18,7 @@
   'use strict';
 
   var CFG = global.PWA_CONFIG || {};
-  var PREFIXES = ['kidschk_', 'bj_'];
+  var PREFIXES = ['kidschk_', 'bj_', 'bs_'];
   var META_KEY = 'pwasync_meta_v1';     // 이 기기에서 마지막으로 쓴 시각(ms) 맵 — 동기화하지 않음
   var PIN_KEY = 'pwasync_pin';          // 가족 PIN (requirePin=true 일 때만, 이 기기에 저장)
   var UNLOCK_KEY = 'pwasync_unlocked';  // 세션 잠금 해제 표시
