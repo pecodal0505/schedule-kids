@@ -28,6 +28,11 @@
       from: '2027-01-13', until: '2027-07-28', place: ''
     },
     {
+      id: 'rye_essay2_thu', child: 'ryeoeun', title: '논술2',
+      dates: ['2026-12-31', '2027-01-07'], start: '15:30', end: '17:00',
+      note: '1/13부터 수 17:10'
+    },
+    {
       id: 'rye_grandmath', child: 'ryeoeun', title: '할아버지수학',
       dates: ['2026-12-30', '2027-01-01', '2027-01-06', '2027-01-08'],
       start: '15:30', end: '18:00', note: '이번 주·다음 주만'
