@@ -41,6 +41,10 @@
       dates: ['2027-01-02'], start: '11:30', end: '13:00'
     },
     {
+      id: 'rye_orientation', child: 'ryeoeun', title: '반송여중 예비소집일',
+      dates: ['2027-01-07'], start: '14:00', end: '15:00'
+    },
+    {
       id: 'rye_grandmath', child: 'ryeoeun', title: '할아버지수학',
       dates: ['2026-12-30', '2027-01-01', '2027-01-06', '2027-01-08'],
       start: '15:30', end: '18:00', note: '이번 주·다음 주만'
