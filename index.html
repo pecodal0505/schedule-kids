@@ -44,11 +44,20 @@
 <script src="./stroke-lab.js"></script>
 <script src="./app.js"></script>
 <script>
-  if ('serviceWorker' in navigator) {
+  (function () {
+    if (!('serviceWorker' in navigator)) return;
+    var hadController = !!navigator.serviceWorker.controller;
+    var reloaded = false;
+    /* 예전 서비스워커 캐시(구버전 app.js)로 열린 경우, 새 워커가 자리를 잡으면 한 번 새로고침 */
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!hadController || reloaded) return;
+      reloaded = true;
+      window.location.reload();
+    });
     window.addEventListener('load', function () {
       navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
     });
-  }
+  })();
 </script>
 </body>
 </html>
