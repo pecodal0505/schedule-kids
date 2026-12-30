@@ -10,8 +10,9 @@
    ============================================================ */
 'use strict';
 
+/* v1.5.2: 홈 화면 아이콘을 비스킷 실제 사진 얼굴 크롭으로 교체 */
 /* v1.5.1: 여립 1/3부터 올림영어 화·목·금 15:00–17:00 · 할아버지수학 월·수 15:00–17:00 */
-const VERSION = 'v1.5.1';
+const VERSION = 'v1.5.2';
 const CACHE_PREFIX = 'pwa-kids-';
 const CACHE = CACHE_PREFIX + VERSION;
 
