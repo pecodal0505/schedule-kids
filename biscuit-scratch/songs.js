@@ -3,7 +3,14 @@
    ------------------------------------------------------------
    · 15곡 모두 퍼블릭 도메인 클래식/동요 멜로디를 Web Audio 로 직접 합성
      (외부 음원 파일 없음 → 100% 오프라인, 저작권 문제 없음)
-   · 노트(두 앞발 타격 지점)는 BPM 박자 격자에서 난이도별 패턴으로 생성
+   · 각 곡은 원곡의 박자(timeSig: 4/4, 3/4, 3/8, 2/4 …)와 리듬(점음표·쉼표·
+     셋잇단·아우프탁트)을 그대로 적는다. melody 의 숫자는 그 박자의 기본
+     박(4분음표 또는 3/8 의 8분음표)을 1 로 센 길이다. 1/3 같은 분수도 된다.
+   · 노트(두 앞발 타격 지점)는 고정 박자 격자가 아니라 **실제 멜로디가 울리는
+     시점**에서만 난다 → 쉼표 위에는 노트가 없다.
+       초급: 긴 음·강박 중심 (최소 1박 간격)
+       중급: 멜로디 리듬 대부분 + 긴 음 강박에 두 발 동시(double)
+       고급: 빠른 멜로디·싱코페이션·점음표까지 충실히 + 강한 프레이즈에 double
    · 브라우저(window.BS) 와 Node 테스트(globalThis.BS) 에서 모두 동작
    ============================================================ */
 (function (root) {
@@ -12,193 +19,377 @@
 
   /* ---------- 난이도 ---------- */
   BS.LEVELS = [
-    { id: 'easy',   name: '초급', en: 'EASY',   desc: '느긋하게 한 박자씩!',      bars: 14,
+    { id: 'easy',   name: '초급', en: 'EASY',   desc: '느긋하게 한 박자씩!',
       windows: { perfect: 0.085, great: 0.16,  good: 0.24  } },
-    { id: 'medium', name: '중급', en: 'MEDIUM', desc: '살짝 빠르게, 가끔 두 발로!', bars: 18,
+    { id: 'medium', name: '중급', en: 'MEDIUM', desc: '살짝 빠르게, 가끔 두 발로!',
       windows: { perfect: 0.070, great: 0.135, good: 0.20  } },
-    { id: 'hard',   name: '고급', en: 'HARD',   desc: '빠른 달리기와 두 발 콤보!',  bars: 24,
+    { id: 'hard',   name: '고급', en: 'HARD',   desc: '빠른 달리기와 두 발 콤보!',
       windows: { perfect: 0.055, great: 0.105, good: 0.16  } }
   ];
 
-  /* ---------- 박자별 타격 패턴: [마디 안 박 위치(0~3.5), 두 발 동시(1)] ---------- */
-  BS.PATTERNS = {
-    easy: [
-      [[0, 0], [1, 0], [2, 0], [3, 0]]
-    ],
-    medium: [
-      [[0, 0], [0.5, 0], [1, 0], [2, 0], [2.5, 0], [3, 0]],
-      [[0, 0], [0.5, 0], [1, 0], [1.5, 0], [2, 1], [2.5, 0], [3.5, 0]],
-      [[0, 0], [0.5, 0], [1, 0], [1.5, 0], [2, 0], [2.5, 0], [3, 0]],
-      [[0, 1], [0.5, 0], [1, 0], [2, 0], [2.5, 0], [3, 0], [3.5, 0]]
-    ],
-    hard: [
-      [[0, 0], [0.5, 0], [1, 0], [1.5, 0], [2, 0], [2.5, 0], [3, 0], [3.5, 0]],
-      [[0, 1], [0.5, 0], [1.5, 0], [2, 0], [2.5, 0], [3, 0], [3.5, 0]],
-      [[0.5, 0], [1, 0], [1.5, 0], [2, 0], [2.5, 0], [3, 1], [3.5, 0]],
-      [[0, 0], [0.5, 0], [1, 0], [1.5, 0], [2, 1], [2.5, 0], [3, 0], [3.5, 0]]
-    ]
-  };
-
-  /* ---------- 15곡: 초급 5 · 중급 5 · 고급 5 ---------- */
+  /* ---------- 15곡: 초급 5 · 중급 5 · 고급 5 ----------
+     · timeSig: [분자, 분모] — beatsPerBar = 분자, beatUnit = 분모
+     · bpm: 1분 동안의 기본 박(분모 음표) 수
+     · bars: 카운트인 뒤 실제로 연주하는 마디 수 (charts 는 melody 를 반복해 채운다)
+     · melody: '음이름:박수' (R = 쉼표). 박수는 기본 박 단위, 분수(1/3) 가능.
+       한 사이클의 총 박수는 반드시 beatsPerBar 의 배수여야 한다(마디 정렬).
+     · chords: 마디별 코드(반복). 한 마디에 두 코드면 'D A' 처럼 공백으로 구분. */
   BS.SONGS = [
-    /* ===== 초급 ===== */
+    /* ================= 초급 ================= */
     {
       id: 'starry-night', level: 'easy', no: 1,
       title: '반짝반짝 작은 별', composer: 'Twinkle Twinkle Little Star',
       art: '별이 빛나는 밤', artBy: '빈센트 반 고흐', artEn: 'The Starry Night',
-      artFile: 'art/starry-night.webp', bpm: 88,
-      melody: 'C5:1 C5:1 G5:1 G5:1 A5:1 A5:1 G5:2 F5:1 F5:1 E5:1 E5:1 D5:1 D5:1 C5:2',
-      chords: ['C', 'C', 'F', 'C']
+      artFile: 'art/starry-night.webp',
+      timeSig: [4, 4], bpm: 88, bars: 12,
+      melody: 'C5:1 C5:1 G5:1 G5:1 A5:1 A5:1 G5:2 ' +
+              'F5:1 F5:1 E5:1 E5:1 D5:1 D5:1 C5:2 ' +
+              'G5:1 G5:1 F5:1 F5:1 E5:1 E5:1 D5:2 ' +
+              'G5:1 G5:1 F5:1 F5:1 E5:1 E5:1 D5:2 ' +
+              'C5:1 C5:1 G5:1 G5:1 A5:1 A5:1 G5:2 ' +
+              'F5:1 F5:1 E5:1 E5:1 D5:1 D5:1 C5:2',
+      chords: ['C', 'F', 'F', 'C', 'G', 'C', 'G', 'C', 'C', 'F', 'F', 'C']
     },
     {
       id: 'sunflowers', level: 'easy', no: 2,
-      title: '나비야', composer: '독일 민요',
+      title: '나비야', composer: '독일 민요 (Hänschen klein)',
       art: '해바라기', artBy: '빈센트 반 고흐', artEn: 'Sunflowers',
-      artFile: 'art/sunflowers.webp', bpm: 92,
-      melody: 'G4:1 E4:1 E4:0.5 F4:0.5 D4:0.5 D4:0.5 C4:0.5 D4:0.5 E4:0.5 F4:0.5 G4:0.5 G4:0.5 G4:1 ' +
-              'G4:1 E4:1 E4:0.5 E4:0.5 F4:0.5 D4:0.5 C4:0.5 D4:0.5 E4:0.5 G4:0.5 E4:0.5 E4:0.5 E4:1',
-      chords: ['C', 'C', 'F', 'C']
+      artFile: 'art/sunflowers.webp',
+      timeSig: [4, 4], bpm: 100, bars: 16,
+      melody: 'G4:1 E4:1 E4:2 ' +
+              'F4:1 D4:1 D4:2 ' +
+              'C4:1 D4:1 E4:1 F4:1 ' +
+              'G4:1 G4:1 G4:2 ' +
+              'G4:1 E4:1 E4:2 ' +
+              'F4:1 D4:1 D4:2 ' +
+              'C4:1 E4:1 G4:1 G4:1 ' +
+              'C4:4 ' +
+              'D4:1 D4:1 D4:1 D4:1 ' +
+              'D4:1 E4:1 F4:2 ' +
+              'E4:1 E4:1 E4:1 E4:1 ' +
+              'E4:1 F4:1 G4:2 ' +
+              'G4:1 E4:1 E4:2 ' +
+              'F4:1 D4:1 D4:2 ' +
+              'C4:1 E4:1 G4:1 G4:1 ' +
+              'C4:4',
+      chords: ['C', 'G', 'C', 'C', 'C', 'G', 'C', 'C', 'G', 'G', 'C', 'C', 'C', 'G', 'C', 'C']
     },
     {
       id: 'pyramids-sphinx', level: 'easy', no: 3,
       title: '오! 수재나', composer: 'S. Foster',
       art: '피라미드와 스핑크스', artBy: '고대 이집트', artEn: 'Pyramids & Sphinx',
-      artFile: 'art/pyramids-sphinx.webp', bpm: 96,
-      melody: 'C4:0.5 D4:0.5 E4:0.5 G4:0.5 G4:0.5 A4:0.5 G4:0.5 E4:0.5 ' +
-              'C4:0.5 D4:0.5 E4:0.5 E4:0.5 D4:0.5 C4:0.5 D4:0.5 C4:0.5 ' +
-              'D4:0.5 E4:0.5 G4:0.5 G4:0.5 A4:0.5 G4:0.5 E4:0.5 C4:0.5 ' +
-              'D4:0.5 E4:0.5 E4:0.5 D4:0.5 D4:1 C4:1 ' +
-              'F4:0.5 F4:0.5 A4:0.5 A4:0.5 A4:0.5 G4:0.5 G4:0.5 E4:0.5 ' +
-              'C4:0.5 D4:0.5 C4:0.5 D4:0.5 E4:0.5 G4:0.5 G4:0.5 A4:0.5 ' +
-              'G4:0.5 E4:0.5 C4:0.5 D4:0.5 E4:0.5 E4:0.5 D4:0.5 D4:0.5 ' +
-              'C4:2 R:2',
-      chords: ['C', 'C', 'G', 'C', 'F', 'C', 'G', 'C']
+      artFile: 'art/pyramids-sphinx.webp',
+      timeSig: [2, 4], bpm: 106, bars: 34,
+      /* 2/4 · 아우프탁트(1박 쉼표 뒤 8분음표 두 개) → 16마디 절+후렴 한 사이클(17마디) */
+      melody: 'R:1 C4:0.5 D4:0.5 ' +
+              'E4:0.5 G4:0.5 G4:0.5 A4:0.5 ' +
+              'G4:0.5 E4:0.5 C4:0.5 D4:0.5 ' +
+              'E4:0.5 E4:0.5 D4:0.5 C4:0.5 ' +
+              'D4:0.5 C4:0.5 D4:1 ' +
+              'E4:0.5 G4:0.5 G4:0.5 A4:0.5 ' +
+              'G4:0.5 E4:0.5 C4:0.5 D4:0.5 ' +
+              'E4:0.5 E4:0.5 D4:0.5 D4:0.5 ' +
+              'C4:2 ' +
+              'F4:1 F4:1 ' +
+              'A4:1 A4:1 ' +
+              'G4:0.5 G4:0.5 E4:0.5 C4:0.5 ' +
+              'D4:0.5 C4:0.5 D4:1 ' +
+              'E4:0.5 G4:0.5 G4:0.5 A4:0.5 ' +
+              'G4:0.5 E4:0.5 C4:0.5 D4:0.5 ' +
+              'E4:0.5 E4:0.5 D4:0.5 D4:0.5 ' +
+              'C4:2',
+      chords: ['C', 'C', 'G', 'C', 'G', 'C', 'C', 'G', 'C', 'F', 'F', 'C', 'G', 'C', 'C', 'G', 'C']
     },
     {
       id: 'mona-lisa', level: 'easy', no: 4,
       title: '환희의 송가', composer: 'L. v. Beethoven',
       art: '모나리자', artBy: '레오나르도 다 빈치', artEn: 'Mona Lisa',
-      artFile: 'art/mona-lisa.webp', bpm: 84,
-      melody: 'E5:1 E5:1 F5:1 G5:1 G5:1 F5:1 E5:1 D5:1 C5:1 C5:1 D5:1 E5:1 E5:1.5 D5:0.5 D5:2',
-      chords: ['C', 'G', 'C', 'G']
+      artFile: 'art/mona-lisa.webp',
+      timeSig: [4, 4], bpm: 84, bars: 16,
+      melody: 'E5:1 E5:1 F5:1 G5:1 ' +
+              'G5:1 F5:1 E5:1 D5:1 ' +
+              'C5:1 C5:1 D5:1 E5:1 ' +
+              'E5:1.5 D5:0.5 D5:2 ' +
+              'E5:1 E5:1 F5:1 G5:1 ' +
+              'G5:1 F5:1 E5:1 D5:1 ' +
+              'C5:1 C5:1 D5:1 E5:1 ' +
+              'D5:1.5 C5:0.5 C5:2 ' +
+              'D5:1 D5:1 E5:1 C5:1 ' +
+              'D5:1 E5:0.5 F5:0.5 E5:1 C5:1 ' +
+              'D5:1 E5:0.5 F5:0.5 E5:1 D5:1 ' +
+              'C5:1 D5:1 G4:2 ' +
+              'E5:1 E5:1 F5:1 G5:1 ' +
+              'G5:1 F5:1 E5:1 D5:1 ' +
+              'C5:1 C5:1 D5:1 E5:1 ' +
+              'D5:1.5 C5:0.5 C5:2',
+      chords: ['C', 'G', 'C', 'G', 'C', 'G', 'C', 'C', 'G', 'C', 'G', 'G', 'C', 'G', 'C', 'C']
     },
     {
       id: 'eiffel-tower', level: 'easy', no: 5,
       title: '징글벨', composer: 'J. Pierpont',
       art: '에펠탑', artBy: '파리', artEn: 'Eiffel Tower',
-      artFile: 'art/eiffel-tower.webp', bpm: 100,
-      melody: 'E5:1 E5:1 E5:2 E5:1 E5:1 E5:2 ' +
-              'E5:1 G5:1 C5:1 D5:1 E5:4 ' +
-              'F5:1 F5:1 F5:1.5 F5:0.5 F5:1 E5:1 E5:1 E5:0.5 E5:0.5 ' +
-              'E5:1 D5:1 D5:1 E5:1 D5:2 G5:2',
-      chords: ['C', 'C', 'C', 'C', 'F', 'C', 'G', 'G']
+      artFile: 'art/eiffel-tower.webp',
+      timeSig: [4, 4], bpm: 100, bars: 16,
+      melody: 'E5:1 E5:1 E5:2 ' +
+              'E5:1 E5:1 E5:2 ' +
+              'E5:1 G5:1 C5:1.5 D5:0.5 ' +
+              'E5:4 ' +
+              'F5:1 F5:1 F5:1.5 F5:0.5 ' +
+              'F5:1 E5:1 E5:1 E5:0.5 E5:0.5 ' +
+              'E5:1 D5:1 D5:1 E5:1 ' +
+              'D5:2 G5:2 ' +
+              'E5:1 E5:1 E5:2 ' +
+              'E5:1 E5:1 E5:2 ' +
+              'E5:1 G5:1 C5:1.5 D5:0.5 ' +
+              'E5:4 ' +
+              'F5:1 F5:1 F5:1.5 F5:0.5 ' +
+              'F5:1 E5:1 E5:1 E5:0.5 E5:0.5 ' +
+              'G5:1 G5:1 F5:1 D5:1 ' +
+              'C5:4',
+      chords: ['C', 'C', 'C', 'C', 'F', 'C', 'G', 'G', 'C', 'C', 'C', 'C', 'F', 'C', 'G', 'C']
     },
 
-    /* ===== 중급 ===== */
+    /* ================= 중급 ================= */
     {
       id: 'pearl-earring-girl', level: 'medium', no: 6,
       title: '엘리제를 위하여', composer: 'L. v. Beethoven',
       art: '진주 귀걸이를 한 소녀', artBy: '요하네스 베르메르', artEn: 'Girl with a Pearl Earring',
-      artFile: 'art/pearl-earring-girl.webp', bpm: 104,
-      melody: 'E5:0.5 D#5:0.5 E5:0.5 D#5:0.5 E5:0.5 B4:0.5 D5:0.5 C5:0.5 ' +
-              'A4:1 C4:0.5 E4:0.5 A4:0.5 B4:1 R:0.5 ' +
-              'E5:0.5 D#5:0.5 E5:0.5 D#5:0.5 E5:0.5 B4:0.5 D5:0.5 C5:0.5 ' +
-              'A4:1 C4:0.5 E4:0.5 A4:0.5 B4:1 E4:0.5',
-      chords: ['Am', 'Am', 'Am', 'E']
+      artFile: 'art/pearl-earring-girl.webp',
+      timeSig: [3, 8], bpm: 112, bars: 27,
+      /* 원곡 3/8 — 8분음표가 기본 박. 첫 마디는 2박 쉼표 뒤 E-D# 16분음표 아우프탁트.
+         한 사이클 9마디(27박) × 3 = 27마디. 16분음표=0.5박, 쉼표는 R. */
+      melody: 'R:2 E5:0.5 D#5:0.5 ' +
+              'E5:0.5 D#5:0.5 E5:0.5 B4:0.5 D5:0.5 C5:0.5 ' +
+              'A4:1 R:0.5 C4:0.5 E4:0.5 A4:0.5 ' +
+              'B4:1 R:0.5 E4:0.5 G#4:0.5 B4:0.5 ' +
+              'C5:1 R:0.5 E4:0.5 E5:0.5 D#5:0.5 ' +
+              'E5:0.5 D#5:0.5 E5:0.5 B4:0.5 D5:0.5 C5:0.5 ' +
+              'A4:1 R:0.5 C4:0.5 E4:0.5 A4:0.5 ' +
+              'B4:1 R:0.5 D4:0.5 C5:0.5 B4:0.5 ' +
+              'A4:3',
+      chords: ['Am', 'Am', 'Am', 'E', 'Am', 'Am', 'Am', 'E', 'Am']
     },
     {
       id: 'the-thinker', level: 'medium', no: 7,
       title: '터키 행진곡', composer: 'W. A. Mozart',
       art: '생각하는 사람', artBy: '오귀스트 로댕', artEn: 'The Thinker',
-      artFile: 'art/the-thinker.webp', bpm: 112,
-      melody: 'B4:0.5 A4:0.5 G#4:0.5 A4:0.5 C5:0.5 D5:0.5 C5:0.5 B4:0.5 ' +
-              'C5:0.5 E5:0.5 F5:0.5 E5:0.5 D#5:0.5 E5:0.5 B4:0.5 A4:0.5 ' +
-              'G#4:0.5 A4:0.5 B4:0.5 A4:0.5 G#4:0.5 A4:0.5 C5:0.5 A4:0.5 ' +
-              'C5:0.5 B4:0.5 A4:0.5 G#4:0.5 A4:2',
-      chords: ['Am', 'Am', 'E', 'Am']
+      artFile: 'art/the-thinker.webp',
+      timeSig: [2, 4], bpm: 110, bars: 32,
+      /* 원곡 2/4 · 스타카토 16분음표 행진 리듬. 8마디 사이클 × 4 = 32마디.
+         4마디째 A4:1 은 긴 강박(두 발 강조). */
+      melody: 'B4:0.25 A4:0.25 G#4:0.25 A4:0.25 C5:0.25 D5:0.25 C5:0.25 B4:0.25 ' +
+              'C5:0.25 E5:0.25 F5:0.25 E5:0.25 D#5:0.25 E5:0.25 B4:0.25 A4:0.25 ' +
+              'G#4:0.25 A4:0.25 B4:0.25 A4:0.25 G#4:0.25 A4:0.25 C5:0.25 A4:0.25 ' +
+              'C5:0.25 B4:0.25 A4:0.25 G#4:0.25 A4:1 ' +
+              'B4:0.25 A4:0.25 G4:0.25 A4:0.25 B4:0.25 A4:0.25 G4:0.25 A4:0.25 ' +
+              'B4:0.25 A4:0.25 G4:0.25 F#4:0.25 E4:0.5 E4:0.5 ' +
+              'E4:0.25 E4:0.25 F4:0.25 E4:0.25 D4:0.25 C4:0.25 B3:0.25 C4:0.25 ' +
+              'D4:0.25 E4:0.25 F4:0.25 E4:0.25 D4:1',
+      chords: ['Am', 'Am', 'E', 'Am', 'Am', 'E', 'E', 'Am']
     },
     {
       id: 'statue-of-liberty', level: 'medium', no: 8,
       title: '파헬벨의 카논', composer: 'J. Pachelbel',
       art: '자유의 여신상', artBy: '뉴욕', artEn: 'Statue of Liberty',
-      artFile: 'art/statue-of-liberty.webp', bpm: 116,
-      melody: 'F#5:1 E5:1 D5:1 C#5:1 B4:1 A4:1 B4:1 C#5:1 D5:1 C#5:1 B4:1 A4:1 G4:1 F#4:1 G4:1 E4:1 ' +
-              'F#5:1 E5:1 D5:1 C#5:1 B4:1 A4:1 B4:1 C#5:1 D5:1 F#5:1 A5:1 G5:1 F#5:1 D5:1 F#5:1 E5:1',
-      chords: ['D', 'A', 'Bm', 'F#m', 'G', 'D', 'G', 'A']
+      artFile: 'art/statue-of-liberty.webp',
+      timeSig: [4, 4], bpm: 112, bars: 21,
+      /* 원곡 4/4 D장조 — 2박(반마디)씩 8개 코드 진행 D A Bm F#m G D G A.
+         바이올린 주제(2박 음표) → 흐르는 4분음표 변주 → 주제 반복. */
+      melody: 'F#5:2 E5:2 D5:2 C#5:2 B4:2 A4:2 B4:2 C#5:2 ' +
+              'D5:2 C#5:2 B4:2 A4:2 G4:2 F#4:2 G4:2 E4:2 ' +
+              'D4:1 F#4:1 A4:1 G4:1 ' +
+              'F#4:1 D4:1 F#4:1 E4:1 ' +
+              'D4:1 B3:1 D4:1 A4:1 ' +
+              'G4:1 B4:1 A4:1 G4:1 ' +
+              'F#4:4 ' +
+              'F#5:2 E5:2 D5:2 C#5:2 B4:2 A4:2 B4:2 C#5:2 ' +
+              'D5:2 C#5:2 B4:2 A4:2 G4:2 F#4:2 G4:2 E4:2',
+      chords: ['D A', 'Bm F#m', 'G D', 'G A', 'D A', 'Bm F#m', 'G D', 'G A',
+               'D A', 'Bm F#m', 'G D', 'G A', 'D A',
+               'D A', 'Bm F#m', 'G D', 'G A', 'D A', 'Bm F#m', 'G D', 'G A']
     },
     {
       id: 'water-lilies', level: 'medium', no: 9,
       title: '사랑의 인사', composer: 'E. Elgar',
       art: '수련 연못', artBy: '클로드 모네', artEn: 'Water Lilies',
-      artFile: 'art/water-lilies.webp', bpm: 120,
-      melody: 'E5:1 G5:0.5 E5:0.5 D5:0.5 C5:0.5 B4:0.5 C5:0.5 F5:1 F5:1 F5:0.5 G5:0.5 R:1 ' +
-              'E5:1 F#5:0.5 E5:0.5 D5:0.5 C5:0.5 B4:0.5 C5:0.5 D5:1 D5:1 D5:0.5 D#5:0.5 R:1 ' +
-              'E5:1 G5:0.5 E5:0.5 D5:0.5 C5:0.5 B4:0.5 C5:0.5 A5:1 A5:1 A5:0.5 G5:0.5 F5:1 ' +
-              'E5:1 D5:0.5 C5:0.5 B4:0.5 C5:0.5 A4:1 C5:2 R:2',
-      chords: ['C', 'C', 'G', 'G', 'C', 'F', 'C', 'C']
+      artFile: 'art/water-lilies.webp',
+      timeSig: [2, 4], bpm: 84, bars: 32,
+      /* 원곡 2/4 E장조 — 부드러운 8분음표 리듬과 긴 음(2박)의 반복. 16마디 사이클 × 2. */
+      melody: 'G#5:1 F#5:0.5 E5:0.5 ' +
+              'D#5:0.5 E5:0.5 F#5:0.5 C#5:0.5 ' +
+              'F#5:2 ' +
+              'F#5:0.5 E5:0.5 D#5:0.5 C#5:0.5 ' +
+              'D#5:0.5 E5:0.5 E5:0.5 B4:0.5 ' +
+              'E5:2 ' +
+              'E5:0.5 B4:0.5 C#5:0.5 B4:0.5 ' +
+              'A4:0.5 G#4:0.5 C#5:1 ' +
+              'F5:0.5 F#5:0.5 F#5:1 ' +
+              'F#5:0.5 E5:0.5 F#5:0.5 E5:0.5 ' +
+              'D#5:0.5 C#5:0.5 B4:0.5 F#5:0.5 ' +
+              'B4:2 ' +
+              'G#5:1 F#5:0.5 E5:0.5 ' +
+              'D#5:0.5 E5:0.5 F#5:0.5 C#5:0.5 ' +
+              'F#5:0.5 E5:0.5 F#5:0.5 E5:0.5 ' +
+              'D#5:0.5 C#5:0.5 B4:1',
+      chords: ['E', 'B', 'E', 'E', 'B', 'E', 'A', 'B', 'E', 'E', 'B', 'E', 'E', 'B', 'E', 'B']
     },
     {
       id: 'the-scream', level: 'medium', no: 10,
       title: '디 엔터테이너', composer: 'S. Joplin',
       art: '절규', artBy: '에드바르 뭉크', artEn: 'The Scream',
-      artFile: 'art/the-scream.webp', bpm: 124,
-      melody: 'D5:0.5 E5:0.5 C5:0.5 A4:0.5 B4:0.5 G4:0.5 D5:0.5 E5:0.5 ' +
-              'C5:0.5 A4:0.5 B4:0.5 G4:0.5 D4:0.5 D#4:0.5 E4:1 ' +
-              'E4:0.5 C5:0.5 E4:0.5 C5:0.5 E4:0.5 C5:0.5 C5:0.5 D5:0.5 ' +
-              'D#5:0.5 E5:0.5 C5:0.5 D5:0.5 E5:0.5 B4:0.5 D5:0.5 C5:0.5',
-      chords: ['C', 'C', 'C', 'G']
+      artFile: 'art/the-scream.webp',
+      timeSig: [2, 4], bpm: 80, bars: 34,
+      /* 원곡 2/4 래그타임 — 당김음(긴 음이 박자 앞/뒤에 걸침)과 16분음표 장식.
+         첫 마디는 1.5박 쉼표 뒤 D-D# 16분음표 픽업. 17마디 사이클 × 2. */
+      melody: 'R:1.5 D5:0.25 D#5:0.25 ' +
+              'E5:0.5 C6:0.5 E5:0.25 C6:0.25 E5:0.25 C6:0.25 ' +
+              'C6:1.5 D6:0.25 D#6:0.25 ' +
+              'E6:0.5 C6:0.25 D6:0.25 E6:0.25 B5:0.25 D6:0.5 ' +
+              'C6:1.5 D5:0.25 D#5:0.25 ' +
+              'E5:0.5 C6:0.5 E5:0.25 C6:0.25 E5:0.25 C6:0.25 ' +
+              'C6:1 A5:0.5 G5:0.5 ' +
+              'F#5:0.25 A5:0.25 C6:0.25 E6:0.25 D6:0.25 C6:0.25 A5:0.5 ' +
+              'D6:1.5 D5:0.25 D#5:0.25 ' +
+              'E5:0.5 C6:0.5 E5:0.25 C6:0.25 E5:0.25 C6:0.25 ' +
+              'C6:1.5 D6:0.25 D#6:0.25 ' +
+              'E6:0.5 C6:0.25 D6:0.25 E6:0.25 B5:0.25 D6:0.5 ' +
+              'C6:1.5 C6:0.25 D6:0.25 ' +
+              'E6:0.25 C6:0.25 D6:0.25 E6:0.25 C6:0.25 D6:0.25 C6:0.5 ' +
+              'E6:0.25 C6:0.25 D6:0.25 E6:0.25 C6:0.25 D6:0.25 C6:0.5 ' +
+              'E6:0.5 C6:0.25 D6:0.25 E6:0.25 B5:0.25 D6:0.5 ' +
+              'C6:2',
+      chords: ['C', 'C', 'C', 'C', 'C', 'C', 'F', 'F', 'G', 'C', 'C', 'C',
+               'C', 'C', 'C', 'G', 'C']
     },
 
-    /* ===== 고급 ===== */
+    /* ================= 고급 ================= */
     {
       id: 'creation-hands', level: 'hard', no: 11,
       title: '사계: 봄', composer: 'A. Vivaldi',
       art: '천지창조 (맞닿은 두 손)', artBy: '미켈란젤로', artEn: 'The Creation of Adam',
-      artFile: 'art/creation-hands.webp', bpm: 126,
-      melody: 'E5:1 G#5:1 G#5:1 G#5:1 F#5:1 E5:1 B5:1 B5:1 A5:1 G#5:1 F#5:1 E5:1 D#5:1 B4:1 E5:2',
-      chords: ['E', 'E', 'A', 'B']
+      artFile: 'art/creation-hands.webp',
+      timeSig: [4, 4], bpm: 100, bars: 16,
+      /* 원곡 4/4 E장조 Allegro — 8분음표 주제 + 점음표·16분음표 두 쌍(F#-E, B-A).
+         첫 마디는 3.5박 쉼표 뒤 E 8분음표 아우프탁트. 8마디 사이클 × 2. */
+      melody: 'R:3.5 E5:0.5 ' +
+              'G#5:0.5 G#5:0.5 G#5:0.5 F#5:0.25 E5:0.25 B5:1.5 B5:0.25 A5:0.25 ' +
+              'G#5:0.5 G#5:0.5 G#5:0.5 F#5:0.25 E5:0.25 B5:1.5 B5:0.25 A5:0.25 ' +
+              'G#5:0.5 A5:0.25 B5:0.25 A5:0.5 G#5:0.5 F#5:0.5 D#5:0.5 B4:0.5 E5:0.5 ' +
+              'F#5:0.5 E5:0.5 F#5:0.5 E5:0.5 D#5:0.5 C#5:0.5 B4:1 ' +
+              'E5:0.5 G#5:0.5 G#5:0.5 G#5:0.5 F#5:0.5 E5:0.5 B5:0.5 B5:0.5 ' +
+              'A5:0.5 G#5:0.5 G#5:0.5 G#5:0.5 F#5:0.5 E5:0.5 B4:0.5 B4:0.5 ' +
+              'B5:0.5 B5:0.5 A5:0.5 G#5:0.5 A5:0.5 B5:0.5 A5:0.5 G#5:0.5 ' +
+              'F#5:0.5 E5:0.5 B4:0.5 A4:0.5 G#4:0.5 A4:0.5 B4:0.5 E5:0.5',
+      chords: ['E', 'E', 'E', 'B', 'E', 'E', 'A', 'B']
     },
     {
       id: 'great-wave', level: 'hard', no: 12,
       title: '헝가리 무곡 5번', composer: 'J. Brahms',
       art: '가나가와 해변의 높은 파도', artBy: '가쓰시카 호쿠사이', artEn: 'The Great Wave',
-      artFile: 'art/great-wave.webp', bpm: 132,
-      melody: 'E4:1.5 A4:0.5 C5:1.5 A4:0.5 G#4:1.5 A4:0.25 B4:0.25 A4:2 ' +
-              'F4:1.5 G#4:0.25 A4:0.25 E4:2 D4:0.25 C4:0.25 C4:0.25 B3:0.25 B3:0.75 E4:0.25 A3:2',
-      chords: ['Am', 'E', 'Dm', 'E']
+      artFile: 'art/great-wave.webp',
+      timeSig: [2, 4], bpm: 92, bars: 32,
+      /* 원곡 2/4 A단조 — 점음표(1.5)+8분음표와 16분음표 장식, 강약의 차르다시 리듬.
+         16마디 사이클 × 2. */
+      melody: 'E4:1.5 A4:0.5 ' +
+              'C5:1.5 A4:0.5 ' +
+              'G#4:1.5 A4:0.25 B4:0.25 ' +
+              'A4:2 ' +
+              'F4:1.5 G#4:0.25 A4:0.25 ' +
+              'E4:2 ' +
+              'D4:0.25 C4:0.25 C4:0.25 B3:0.25 B3:0.75 E4:0.25 ' +
+              'A3:2 ' +
+              'E4:1.5 A4:0.5 ' +
+              'C5:1.5 A4:0.5 ' +
+              'G#4:1.5 A4:0.25 B4:0.25 ' +
+              'A4:2 ' +
+              'F4:1.5 G#4:0.25 A4:0.25 ' +
+              'E4:2 ' +
+              'D4:0.25 C4:0.25 C4:0.25 B3:0.25 B3:0.75 E4:0.25 ' +
+              'A3:2',
+      chords: ['Am', 'Am', 'E', 'Am', 'Dm', 'Am', 'E', 'Am',
+               'Am', 'Am', 'E', 'Am', 'Dm', 'Am', 'E', 'Am']
     },
     {
       id: 'van-gogh-self-portrait', level: 'hard', no: 13,
       title: '왕벌의 비행', composer: 'N. Rimsky-Korsakov',
       art: '고흐 자화상', artBy: '빈센트 반 고흐', artEn: 'Van Gogh Self-Portrait',
-      artFile: 'art/van-gogh-self-portrait.webp', bpm: 138,
-      melody: 'E5:0.5 D#5:0.5 D5:0.5 C#5:0.5 D5:0.5 C#5:0.5 C5:0.5 B4:0.5 ' +
-              'C5:0.5 B4:0.5 A#4:0.5 A4:0.5 G#4:0.5 G4:0.5 F#4:0.5 F4:0.5 ' +
-              'E4:0.5 D#4:0.5 D4:0.5 C#4:0.5 D4:0.5 C#4:0.5 C4:0.5 B3:0.5 ' +
-              'C4:0.5 C#4:0.5 D4:0.5 D#4:0.5 E4:0.5 F#4:0.5 G4:0.5 G#4:0.5',
-      chords: ['Am', 'Am', 'Am', 'E']
+      artFile: 'art/van-gogh-self-portrait.webp',
+      timeSig: [2, 4], bpm: 78, bars: 34,
+      /* 원곡 2/4 A단조 — 쉬지 않는 반음계 16분음표. 17마디 사이클(마지막 A4:2) × 2. */
+      melody:
+        'E5:0.25 D#5:0.25 D5:0.25 C#5:0.25 D5:0.25 C#5:0.25 C5:0.25 B4:0.25 ' +
+        'C5:0.25 B4:0.25 A#4:0.25 A4:0.25 G#4:0.25 G4:0.25 F#4:0.25 F4:0.25 ' +
+        'E4:0.25 D#4:0.25 D4:0.25 C#4:0.25 D4:0.25 C#4:0.25 C4:0.25 B3:0.25 ' +
+        'E4:0.25 D#4:0.25 D4:0.25 C#4:0.25 D4:0.25 C#4:0.25 C4:0.25 B3:0.25 ' +
+        'E4:0.25 D#4:0.25 D4:0.25 C#4:0.25 C4:0.25 F4:0.25 E4:0.25 D#4:0.25 ' +
+        'E4:0.25 D#4:0.25 D4:0.25 C#4:0.25 C4:0.25 C#4:0.25 D4:0.25 D#4:0.25 ' +
+        'E4:0.25 D#4:0.25 D4:0.25 C#4:0.25 C4:0.25 F4:0.25 E4:0.25 D#4:0.25 ' +
+        'E4:0.25 D#4:0.25 D4:0.25 C#4:0.25 C4:0.25 C#4:0.25 D4:0.25 D#4:0.25 ' +
+        'E4:0.25 D#4:0.25 D4:0.25 C#4:0.25 D4:0.25 C#4:0.25 C4:0.25 B3:0.25 ' +
+        'C4:0.25 C#4:0.25 D4:0.25 D#4:0.25 E4:0.25 F4:0.25 E4:0.25 D#4:0.25 ' +
+        'E4:0.25 D#4:0.25 D4:0.25 C#4:0.25 D4:0.25 C#4:0.25 C4:0.25 B3:0.25 ' +
+        'C4:0.25 C#4:0.25 D4:0.25 D#4:0.25 E4:0.25 F#4:0.25 G4:0.25 G#4:0.25 ' +
+        'A4:0.25 G#4:0.25 G4:0.25 F#4:0.25 F4:0.25 A#4:0.25 A4:0.25 G#4:0.25 ' +
+        'A4:0.25 G#4:0.25 G4:0.25 F#4:0.25 F4:0.25 F#4:0.25 G4:0.25 G#4:0.25 ' +
+        'A4:0.25 G#4:0.25 G4:0.25 F#4:0.25 F4:0.25 A#4:0.25 A4:0.25 G#4:0.25 ' +
+        'A4:0.25 G#4:0.25 G4:0.25 F#4:0.25 F4:0.25 F#4:0.25 G4:0.25 G#4:0.25 ' +
+        'A4:2',
+      chords: ['E', 'E', 'E', 'E', 'A', 'A', 'A', 'A', 'E', 'A', 'E', 'A',
+               'D', 'D', 'D', 'D', 'A']
     },
     {
       id: 'napoleon-alps', level: 'hard', no: 14,
       title: '윌리엄 텔 서곡', composer: 'G. Rossini',
       art: '알프스를 넘는 나폴레옹', artBy: '자크루이 다비드', artEn: 'Napoleon Crossing the Alps',
-      artFile: 'art/napoleon-alps.webp', bpm: 144,
-      melody: 'G4:0.5 G4:0.5 G4:0.5 G4:0.5 G4:0.5 G4:0.5 C5:0.5 D5:0.5 ' +
-              'E5:0.5 G4:0.5 G4:0.5 G4:0.5 G4:0.5 G4:0.5 C5:0.5 E5:0.5 ' +
-              'E5:0.5 D5:0.5 B4:0.5 G4:0.5 G4:0.5 G4:0.5 G4:0.5 G4:0.5 ' +
-              'G4:0.5 G4:0.5 G4:0.5 G4:0.5 C5:0.5 D5:0.5 E5:0.5 C5:0.5',
-      chords: ['C', 'C', 'G', 'C']
+      artFile: 'art/napoleon-alps.webp',
+      timeSig: [2, 4], bpm: 88, bars: 27,
+      /* 원곡 2/4 갤롭 리듬 — 16분음표 두 개 + 8분음표("ta-ta-TUM").
+         9마디 사이클(8마디 주제 + 끝 C5:2) × 3 = 27마디. */
+      melody:
+        'G4:0.25 G4:0.25 G4:0.5 G4:0.25 G4:0.25 G4:0.5 ' +
+        'G4:0.25 G4:0.25 C5:0.5 D5:0.5 E5:0.5 ' +
+        'G4:0.25 G4:0.25 G4:0.5 G4:0.25 G4:0.25 G4:0.5 ' +
+        'G4:0.25 C5:0.25 E5:0.5 D5:0.5 B4:0.5 ' +
+        'G4:0.25 G4:0.25 G4:0.5 G4:0.25 G4:0.25 G4:0.5 ' +
+        'G4:0.25 G4:0.25 C5:0.5 D5:0.5 E5:0.5 ' +
+        'G4:0.25 G4:0.25 G4:0.5 G4:0.25 G4:0.25 G4:0.5 ' +
+        'G4:0.25 C5:0.25 E5:0.5 D5:0.5 B4:0.5 ' +
+        'C5:2',
+      chords: ['C', 'C', 'C', 'G', 'C', 'C', 'C', 'G', 'C']
     },
     {
       id: 'biscuit-mona-lisa', level: 'hard', no: 15,
       title: '월광 소나타 (3악장풍)', composer: 'L. v. Beethoven',
-      art: '모나리자 비스킷', artBy: '고양이 패러디 명화', artEn: 'Biscuit Mona Lisa',
-      artFile: 'art/biscuit-mona-lisa.webp', bpm: 150,
-      melody: 'G#4:0.5 C#5:0.5 E5:0.5 G#5:0.5 C#5:0.5 E5:0.5 G#5:0.5 C#5:0.5 ' +
-              'E5:0.5 G#5:0.5 C#6:0.5 G#5:0.5 E5:0.5 C#5:0.5 G#4:0.5 C#5:0.5 ' +
-              'G#5:0.5 G#5:0.5 A5:0.5 G#5:0.5 B5:0.5 G#5:0.5 C#5:0.5 G#5:0.5 ' +
-              'D#5:0.5 G#5:0.5 C#5:0.5 G#5:0.5 F#5:0.5 G#5:0.5 E5:0.5 G#5:0.5',
-      chords: ['C#m', 'C#m', 'C#m', 'G#m']
+      art: '모나리스 비스킷', artBy: '고양이 패러디 명화', artEn: 'Biscuit Mona Lisa',
+      artFile: 'art/biscuit-mona-lisa.webp',
+      timeSig: [4, 4], bpm: 126, bars: 20,
+      /* 원곡 4/4 C#단조 Presto agitato 의 아르페지오 질주와 강세를 8분음표 중심으로
+         재구성. 20마디(1-8 C#m 질주, 9-12 A장조 주제, 13-16 복귀, 17-20 강한 코다).
+         마지막 마디에는 셋잇단음표(1/3) 장식. */
+      melody:
+        'G#4:0.5 C#5:0.5 E5:0.5 G#5:0.5 C#5:0.5 E5:0.5 G#5:0.5 C#5:0.5 ' +
+        'E5:0.5 G#5:0.5 C#6:0.5 G#5:0.5 E5:0.5 C#5:0.5 G#4:0.5 C#5:0.5 ' +
+        'G#5:0.5 G#5:0.5 A5:0.5 G#5:0.5 B5:0.5 G#5:0.5 C#5:0.5 G#5:0.5 ' +
+        'D#5:0.5 G#5:0.5 C#5:0.5 G#5:0.5 F#5:0.5 G#5:0.5 E5:0.5 G#5:0.5 ' +
+        'G#4:0.5 B4:0.5 D#5:0.5 G#5:0.5 B4:0.5 D#5:0.5 G#5:0.5 B4:0.5 ' +
+        'D#5:0.5 G#5:0.5 B5:0.5 G#5:0.5 D#5:0.5 B4:0.5 G#4:0.5 B4:0.5 ' +
+        'G#5:0.5 G#5:0.5 A5:0.5 G#5:0.5 B5:0.5 G#5:0.5 D#5:0.5 G#5:0.5 ' +
+        'D#5:0.5 G#5:0.5 E5:0.5 G#5:0.5 D#5:0.5 B4:0.5 G#4:1 ' +
+        'E5:0.5 E5:0.5 F#5:0.5 G#5:0.5 A5:0.5 B5:0.5 C#6:0.5 B5:0.5 ' +
+        'A5:0.5 G#5:0.5 F#5:0.5 E5:0.5 F#5:0.5 G#5:0.5 A5:1 ' +
+        'E5:0.5 E5:0.5 F#5:0.5 G#5:0.5 A5:0.5 B5:0.5 C#6:0.5 B5:0.5 ' +
+        'A5:0.5 G#5:0.5 F#5:0.5 E5:0.5 G#5:0.5 B5:0.5 E5:1 ' +
+        'G#4:0.5 C#5:0.5 E5:0.5 G#5:0.5 C#6:0.5 G#5:0.5 E5:0.5 C#5:0.5 ' +
+        'G#5:0.5 G#5:0.5 A5:0.5 G#5:0.5 B5:0.5 G#5:0.5 C#5:0.5 G#5:0.5 ' +
+        'D#5:0.5 G#5:0.5 C#5:0.5 G#5:0.5 F#5:0.5 G#5:0.5 E5:0.5 G#5:0.5 ' +
+        'D#5:0.5 C#5:0.5 B4:0.5 G#4:0.5 C#5:0.5 E5:0.5 G#5:1 ' +
+        'G#4:1 C#5:1 E5:1 G#5:1 ' +
+        'F#5:1.5 E5:0.5 D#5:1 C#5:1 ' +
+        'G#5:1.5 G#5:0.5 G#5:1 G#5:1 ' +
+        'G#5:1/3 C#6:1/3 E6:1/3 E6:0.5 C#6:0.5 G#5:0.5 E5:0.5 C#5:1',
+      chords: ['C#m', 'C#m', 'C#m', 'C#m', 'G#m', 'G#m', 'G#m', 'C#m',
+               'A', 'E', 'A', 'E', 'C#m', 'C#m', 'G#m', 'C#m',
+               'C#m', 'C#m', 'G#m', 'C#m']
     }
   ];
 
@@ -217,15 +408,40 @@
     return { pc: SEMI[root], minor: minor, third: minor ? 3 : 4, fifth: 7 };
   };
 
+  function numBeats(s) {
+    if (s.indexOf('/') >= 0) {
+      var ab = s.split('/');
+      return parseFloat(ab[0]) / parseFloat(ab[1]);
+    }
+    return parseFloat(s);
+  }
+
   BS.parseMelody = function (str) {
     var out = [], tot = 0;
     String(str).trim().split(/\s+/).forEach(function (tok) {
       var p = tok.split(':');
-      var beats = p.length > 1 ? parseFloat(p[1]) : 1;
-      out.push({ midi: p[0] === 'R' ? null : BS.noteToMidi(p[0]), beats: beats });
+      var beats = p.length > 1 ? numBeats(p[1]) : 1;
+      if (!isFinite(beats) || beats <= 0) beats = 1;
+      out.push({ midi: p[0] === 'R' ? null : BS.noteToMidi(p[0]), beats: beats, rest: p[0] === 'R' });
       tot += beats;
     });
     return { notes: out, beats: tot };
+  };
+
+  /* 박자표 [분자, 분모] → { beatsPerBar, beatUnit, num, den } */
+  BS.timeSigOf = function (song) {
+    var ts = song && song.timeSig;
+    var num = 4, den = 4;
+    if (Object.prototype.toString.call(ts) === '[object Array]' && ts.length >= 2) {
+      num = parseInt(ts[0], 10) || 4;
+      den = parseInt(ts[1], 10) || 4;
+    } else if (typeof ts === 'string') {
+      var m = /^(\d+)\s*\/\s*(\d+)$/.exec(ts.trim());
+      if (m) { num = parseInt(m[1], 10); den = parseInt(m[2], 10); }
+    } else if (song && song.beatsPerBar) {
+      num = parseInt(song.beatsPerBar, 10) || 4;
+    }
+    return { num: num, den: den, beatsPerBar: num, beatUnit: den };
   };
 
   BS.levelOf = function (id) {
@@ -240,27 +456,128 @@
     return BS.SONGS.filter(function (s) { return s.level === levelId; });
   };
 
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+
+  /* 강박 위치: 4/4 = 0, 2박 / 3/4·3/8 = 0 (으뜸박) / 2/4 = 0, 1박 */
+  function isStrongPos(barPos, beatsPerBar) {
+    if (Math.abs(barPos) < 1e-6) return true;
+    if (beatsPerBar === 2) return Math.abs(barPos - 1) < 1e-6;
+    if (beatsPerBar === 4) return Math.abs(barPos - 2) < 1e-6;
+    return false;
+  }
+
   /* ---------- 차트 생성 ---------- */
   BS.buildChart = function (song) {
     var level = BS.levelOf(song.level);
-    var beat = 60 / song.bpm, barDur = beat * 4, leadIn = barDur, bars = level.bars;
-    var notes = [], k = 0, nextLane = 0, b, j, i;
-    var pat = BS.PATTERNS[song.level];
+    var ts = BS.timeSigOf(song);
+    var beatsPerBar = ts.beatsPerBar, beatUnit = ts.beatUnit;
+    var beat = 60 / song.bpm;
+    var barDur = beat * beatsPerBar;
+    var leadIn = barDur;
+    var bars = song.bars;
+    var totalBeats = bars * beatsPerBar;
+    var mel = BS.parseMelody(song.melody);
+    var events = [], melEvents = [], restSpans = [];
+    var i, b, c, cur, posB, mn, dBeats;
 
-    for (b = 0; b < bars; b++) {
-      var row = pat[b % pat.length];
-      for (j = 0; j < row.length; j++) {
-        var off = row[j][0], dbl = !!row[j][1];
-        var t = leadIn + b * barDur + off * beat;
-        if (dbl) {
-          notes.push({ i: k++, t: t, lane: 0 });
-          notes.push({ i: k++, t: t, lane: 1 });
+    /* 1) 멜로디 이벤트 (곡 길이만큼 반복) + 쉼표 구간 기록 */
+    var cycles = Math.ceil(totalBeats / mel.beats - 1e-9);
+    for (c = 0; c < cycles; c++) {
+      cur = 0;
+      for (i = 0; i < mel.notes.length; i++) {
+        mn = mel.notes[i];
+        posB = c * mel.beats + cur;
+        if (posB >= totalBeats - 1e-9) break;
+        var endB = Math.min(posB + mn.beats, totalBeats);
+        if (mn.midi != null) {
+          dBeats = endB - posB;
+          var ev = {
+            t: leadIn + posB * beat, k: 'mel', midi: mn.midi, dur: dBeats * beat,
+            beats: mn.beats, posB: posB, bar: Math.floor(posB / beatsPerBar + 1e-9),
+            barPos: posB - Math.floor(posB / beatsPerBar + 1e-9) * beatsPerBar
+          };
+          events.push(ev);
+          melEvents.push(ev);
         } else {
-          notes.push({ i: k++, t: t, lane: nextLane });
-          nextLane = 1 - nextLane;
+          restSpans.push({ b0: posB, b1: endB, t0: leadIn + posB * beat, t1: leadIn + endB * beat });
         }
+        cur += mn.beats;
       }
     }
+    melEvents.sort(function (a, b2) { return a.t - b2.t; });
+
+    /* 2) 노트 — 실제 멜로디 온셋에서만 생성 (쉼표 위에는 절대 안 떨어진다) */
+    var selected = []; /* { ev, double } */
+    var lastDoublePos = -1e9;
+    var minGapBeats;
+
+    if (level.id === 'easy') {
+      /* 주요 음(긴 음·강박)만, 최소 1박 간격 */
+      minGapBeats = 1.0;
+      var lastPos = -1e9;
+      for (i = 0; i < melEvents.length; i++) {
+        var e = melEvents[i];
+        var strong = isStrongPos(e.barPos, beatsPerBar);
+        var ok = (e.beats >= 1 - 1e-9) || (strong && e.beats >= 0.5 - 1e-9);
+        if (!ok) continue;
+        if (e.posB - lastPos < minGapBeats - 1e-6) continue;
+        selected.push({ ev: e, double: false });
+        lastPos = e.posB;
+      }
+    } else if (level.id === 'medium') {
+      /* 멜로디 리듬 대부분 — 긴 음·강박은 반드시, 나머지는 약 0.28초 간격 이상으로 채움 */
+      minGapBeats = clamp(0.28 / beat, 0.25, 0.5);
+      var mark = [];
+      for (i = 0; i < melEvents.length; i++) {
+        var me = melEvents[i];
+        if (me.beats >= 0.5 - 1e-9 || isStrongPos(me.barPos, beatsPerBar)) mark[i] = true;
+      }
+      var picked = [];
+      for (i = 0; i < melEvents.length; i++) if (mark[i]) picked.push(melEvents[i]);
+      for (i = 0; i < melEvents.length; i++) {
+        if (mark[i]) continue;
+        var cand = melEvents[i], near = false, j;
+        for (j = 0; j < picked.length; j++) {
+          if (Math.abs(cand.posB - picked[j].posB) < minGapBeats - 1e-6) { near = true; break; }
+        }
+        if (!near) { picked.push(cand); mark[i] = true; }
+      }
+      picked.sort(function (a, b2) { return a.posB - b2.posB; });
+      for (i = 0; i < picked.length; i++) {
+        var pe = picked[i];
+        var dbl = false;
+        if (pe.beats >= 1 - 1e-9 && pe.posB - lastDoublePos >= 8 - 1e-6) {
+          dbl = true; lastDoublePos = pe.posB;
+        }
+        selected.push({ ev: pe, double: dbl });
+      }
+    } else {
+      /* 고급 — 멜로디의 모든 음(16분·셋잇단·싱코페이션 포함)을 충실히 */
+      for (i = 0; i < melEvents.length; i++) {
+        var he = melEvents[i];
+        var hdbl = false;
+        if ((he.beats >= 1 - 1e-9 || Math.abs(he.barPos) < 1e-6) && he.posB - lastDoublePos >= 8 - 1e-6) {
+          hdbl = true; lastDoublePos = he.posB;
+        }
+        selected.push({ ev: he, double: hdbl });
+      }
+    }
+
+    /* 3) 레인 배치: 단음은 왼발/오른발 번갈아, 두 발 동시(double)는 양쪽 레인 */
+    var notes = [], nextLane = 0, k = 0;
+    for (i = 0; i < selected.length; i++) {
+      var s = selected[i], ev = s.ev;
+      if (s.double) {
+        notes.push({ i: k++, t: ev.t, lane: 0, double: true, beats: ev.beats, posB: ev.posB, bar: ev.bar, barPos: ev.barPos, midi: ev.midi });
+        notes.push({ i: k++, t: ev.t, lane: 1, double: true, beats: ev.beats, posB: ev.posB, bar: ev.bar, barPos: ev.barPos, midi: ev.midi });
+        nextLane = 1 - nextLane;
+      } else {
+        notes.push({ i: k++, t: ev.t, lane: nextLane, double: false, beats: ev.beats, posB: ev.posB, bar: ev.bar, barPos: ev.barPos, midi: ev.midi });
+        nextLane = 1 - nextLane;
+      }
+    }
+    notes.sort(function (a, b2) { return a.t - b2.t || a.lane - b2.lane; });
+    for (i = 0; i < notes.length; i++) notes[i].i = i;
 
     var lanes = [[], []];
     for (i = 0; i < notes.length; i++) {
@@ -268,52 +585,75 @@
       lanes[notes[i].lane].push(notes[i]);
     }
 
-    var mel = BS.parseMelody(song.melody);
-    var events = [];
-
-    /* 준비 박자: 메트로놈 카운트 4박 */
-    for (i = 0; i < 4; i++) events.push({ t: i * beat, k: 'count', last: i === 3 });
-
-    /* 멜로디 (곡 길이만큼 반복) */
-    var totalBeats = bars * 4;
-    var cycles = Math.ceil(totalBeats / mel.beats);
-    for (var c = 0; c < cycles; c++) {
-      var cur = 0;
-      for (i = 0; i < mel.notes.length; i++) {
-        var mn = mel.notes[i];
-        var posB = c * mel.beats + cur;
-        if (posB >= totalBeats) break;
-        if (mn.midi != null) {
-          var dBeats = Math.min(mn.beats, totalBeats - posB);
-          events.push({ t: leadIn + posB * beat, k: 'mel', midi: mn.midi, dur: dBeats * beat });
-        }
-        cur += mn.beats;
-      }
+    /* 4) 준비 박자(카운트인) — 곡의 박자(beatsPerBar)에 맞춰 한 마디 */
+    var countLabels;
+    if (beatsPerBar >= 4) countLabels = ['3', '2', '1', '고!'];
+    else if (beatsPerBar === 3) countLabels = ['3', '2', '고!'];
+    else if (beatsPerBar === 2) countLabels = ['3', '고!'];
+    else countLabels = ['3', '고!'];
+    for (i = 0; i < beatsPerBar; i++) {
+      events.push({ t: i * beat, k: 'count', last: i === beatsPerBar - 1, label: countLabels[Math.min(i, countLabels.length - 1)] });
     }
 
-    /* 반주: 베이스(1·3박) + 가벼운 코드(2·4박) + 박자 클릭 */
+    /* 5) 반주 — 베이스·코드·박자 클릭 모두 beatsPerBar 기준 (4 하드코딩 없음) */
     for (b = 0; b < bars; b++) {
-      var ch = BS.parseChord(song.chords[b % song.chords.length]);
-      var bass = 36 + ch.pc;
-      var base = 48 + ch.pc;
+      var chSpec = String(song.chords[b % song.chords.length]).trim();
+      var segs = chSpec.split(/\s+/);
       var bt = leadIn + b * barDur;
-      events.push({ t: bt, k: 'bass', midi: bass, dur: beat * 0.9 });
-      events.push({ t: bt + beat * 2, k: 'bass', midi: bass, dur: beat * 0.9 });
-      var triad = [base, base + ch.third, base + ch.fifth];
-      events.push({ t: bt + beat, k: 'chord', midis: triad, dur: beat * 0.42 });
-      events.push({ t: bt + beat * 3, k: 'chord', midis: triad, dur: beat * 0.42 });
-      for (i = 0; i < 8; i++) {
-        events.push({ t: bt + i * beat / 2, k: i % 4 === 0 ? 'kick' : 'tick', accent: i % 2 === 0 });
+      if (segs.length === 1) {
+        var ch = BS.parseChord(segs[0]);
+        var bass = 36 + ch.pc;
+        var base = 48 + ch.pc;
+        var triad = [base, base + ch.third, base + ch.fifth];
+        events.push({ t: bt, k: 'bass', midi: bass, dur: beat * 0.9 });
+        if (beatsPerBar === 4) {
+          events.push({ t: bt + beat * 2, k: 'bass', midi: bass, dur: beat * 0.9 });
+          events.push({ t: bt + beat, k: 'chord', midis: triad, dur: beat * 0.42 });
+          events.push({ t: bt + beat * 3, k: 'chord', midis: triad, dur: beat * 0.42 });
+        } else if (beatsPerBar === 3) {
+          /* 3박 계열: 1박 베이스, 2·3박 가벼운 코드 */
+          events.push({ t: bt + beat, k: 'chord', midis: triad, dur: beat * 0.42 });
+          events.push({ t: bt + beat * 2, k: 'chord', midis: triad, dur: beat * 0.42 });
+        } else {
+          /* 2/4: 1박 베이스, 2박 코드 */
+          events.push({ t: bt + beat, k: 'chord', midis: triad, dur: beat * 0.42 });
+        }
+      } else {
+        /* 한 마디에 여러 코드(예: 4/4 의 반마디 코드 진행 'D A') */
+        var segDur = barDur / segs.length;
+        for (var sg = 0; sg < segs.length; sg++) {
+          var c2 = BS.parseChord(segs[sg]);
+          var bass2 = 36 + c2.pc;
+          var base2 = 48 + c2.pc;
+          var triad2 = [base2, base2 + c2.third, base2 + c2.fifth];
+          var st = bt + sg * segDur;
+          events.push({ t: st, k: 'bass', midi: bass2, dur: segDur * 0.85 });
+          events.push({ t: st + segDur * 0.5, k: 'chord', midis: triad2, dur: Math.min(beat * 0.42, segDur * 0.4) });
+        }
+      }
+      /* 박자 클릭: 분모가 8인 곡(3/8)은 8분음표마다, 그 밖은 반 박마다 갈라친다 */
+      var sub = (beatUnit === 8) ? 1 : 0.5;
+      var steps = Math.round(beatsPerBar / sub);
+      for (i = 0; i < steps; i++) {
+        var bp2 = i * sub;
+        var onBeat = Math.abs(bp2 - Math.round(bp2)) < 1e-9;
+        var kickHere = (i === 0) || (beatsPerBar === 4 && Math.abs(bp2 - 2) < 1e-9);
+        if (kickHere) events.push({ t: bt + bp2 * beat, k: 'kick' });
+        else events.push({ t: bt + bp2 * beat, k: 'tick', accent: onBeat });
       }
     }
+
     events.sort(function (a, b2) { return a.t - b2.t; });
 
     return {
       song: song, level: level, bpm: song.bpm,
+      timeSig: ts, beatsPerBar: beatsPerBar, beatUnit: beatUnit,
       beat: beat, barDur: barDur, leadIn: leadIn, bars: bars,
+      countLabels: countLabels,
       duration: leadIn + bars * barDur,
       endTime: leadIn + bars * barDur + 0.9,
       notes: notes, lanes: lanes, events: events,
+      melEvents: melEvents, restSpans: restSpans,
       melodyBeats: mel.beats, totalNotes: notes.length
     };
   };

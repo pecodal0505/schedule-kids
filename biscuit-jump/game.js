@@ -36,20 +36,26 @@
     ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
   }
 
-  /* ============================== 테마 ============================== */
+  /* ============================== 테마 ==============================
+     플랫폼은 모든 테마에서 '진한 외곽선 + 밝은 상판 하이라이트 + 어두운 아래 립'을
+     가진다. 배경(방 소품·구름)은 채도/대비를 낮춰 플랫폼보다 뒤로 물린다. */
   var THEMES = [
     { id: 'room', start: 0,
       sky: [[255, 241, 214], [255, 228, 188], [250, 206, 158]],
-      plat: { hi: [255, 226, 176], top: [238, 192, 132], body: [196, 130, 78], shade: [150, 92, 50], edge: [96, 58, 32] } },
+      plat: { hi: [255, 246, 214], top: [250, 216, 152], body: [214, 150, 84], shade: [154, 92, 46],
+              edge: [58, 32, 16], outline: [52, 28, 14], lip: [84, 44, 20], rim: [255, 236, 190] } },
     { id: 'sky', start: 300,
       sky: [[82, 178, 255], [138, 214, 255], [198, 240, 255]],
-      plat: { hi: [255, 255, 255], top: [255, 255, 255], body: [240, 248, 255], shade: [186, 222, 246], edge: [124, 178, 224] } },
+      plat: { hi: [255, 255, 255], top: [244, 251, 255], body: [216, 238, 255], shade: [158, 206, 246],
+              edge: [28, 70, 140], outline: [22, 56, 126], lip: [112, 166, 222], rim: [210, 238, 255] } },
     { id: 'sunset', start: 850,
       sky: [[255, 108, 96], [255, 158, 110], [255, 214, 142]],
-      plat: { hi: [255, 248, 232], top: [255, 236, 214], body: [255, 205, 170], shade: [236, 136, 108], edge: [172, 82, 84] } },
+      plat: { hi: [255, 252, 238], top: [255, 240, 216], body: [255, 214, 178], shade: [238, 150, 116],
+              edge: [92, 34, 76], outline: [84, 30, 70], lip: [176, 82, 92], rim: [255, 228, 210] } },
     { id: 'night', start: 1600,
       sky: [[8, 12, 48], [22, 28, 88], [46, 44, 118]],
-      plat: { hi: [156, 162, 232], top: [112, 118, 204], body: [76, 82, 168], shade: [48, 52, 124], edge: [24, 26, 70] } }
+      plat: { hi: [226, 232, 255], top: [176, 188, 250], body: [112, 124, 214], shade: [72, 80, 170],
+              edge: [10, 12, 44], outline: [6, 8, 34], lip: [44, 48, 116], rim: [160, 182, 255] } }
   ];
 
   function palette(m) {
@@ -455,23 +461,25 @@
   }
 
   var BOOK_COLS = ['#4f8f8b', '#c9853f', '#8a6bb0', '#d05b5b', '#5f9e57', '#3f6fa8'];
+  /* 배경(뒤로 물린) 책 색 — 채도를 낮춘 파스텔 톤 */
+  var BOOK_BG = ['#adc0bc', '#d8b994', '#bdb2cd', '#dbb0ab', '#b4c8b1', '#aebccd'];
 
   function decorRoom(ctx, g, pal, camY, time, a) {
     ctx.globalAlpha = a;
     var x;
-    /* 벽지 세로 줄무늬 */
-    for (x = 3; x < W; x += 18) rect(ctx, x, 0, 8, H, 'rgba(255,255,255,0.26)');
-    /* 허공에 떠 있는 먼지/반짝임 */
+    /* 벽지 세로 줄무늬 — 아주 옅게 (플랫폼보다 뒤로) */
+    for (x = 3; x < W; x += 18) rect(ctx, x, 0, 8, H, 'rgba(255,255,255,0.13)');
+    /* 허공에 떠 있는 먼지/반짝임 — 은은하게 */
     for (var i = 0; i < 14; i++) {
       var h1 = hash(i * 7 + 1), h2 = hash(i * 13 + 5);
       var my = H - ((i * 53 + h2 * 40 - camY * 0.85) % (H + 40) + H + 40) % (H + 40) + 20;
       var mx = (h1 * W + Math.sin(time * 0.6 + i) * 8 + W) % W;
-      var tw = 0.25 + 0.25 * Math.sin(time * 1.8 + i * 2.1);
+      var tw = 0.2 + 0.15 * Math.sin(time * 1.8 + i * 2.1);
       ctx.globalAlpha = a * tw;
-      rect(ctx, mx, my, 2, 2, '#fff8e6');
+      rect(ctx, mx, my, 2, 2, '#fffbf1');
     }
-    ctx.globalAlpha = a;
-    /* 벽에 걸린 액자 / 작은 벽 선반 (패럴랙스 0.5) */
+    /* 벽에 걸린 액자 / 작은 벽 선반 (패럴랙스 0.5) — 파스텔 + 낮은 불투명도로 뒤로 물린다 */
+    ctx.globalAlpha = a * 0.55;
     var par = camY * 0.5;
     var cell = 150;
     var first = Math.floor((par - 60) / cell);
@@ -484,21 +492,21 @@
         var sy = H - (wy - par);
         if (sy < -30 || sy > H + 30) continue;
         if (hs < 0.5) {
-          /* 액자 */
-          rect(ctx, cx, sy, 16, 18, '#b88652');
-          rect(ctx, cx + 2, sy + 2, 12, 14, '#fff4dc');
-          rect(ctx, cx + 3, sy + 3, 10, 12, hs < 0.25 ? '#bfe3f2' : '#cfe8c2');
-          rect(ctx, cx + 4, sy + 12, 8, 3, '#8fcb86');
-          rect(ctx, cx + 10, sy + 5, 2, 2, '#ffd76a');
+          /* 액자 — 옅은 나무틀 + 파스텔 그림 */
+          rect(ctx, cx, sy, 16, 18, '#dcc0a0');
+          rect(ctx, cx + 2, sy + 2, 12, 14, '#f8efdf');
+          rect(ctx, cx + 3, sy + 3, 10, 12, hs < 0.25 ? '#d9e4e8' : '#e0e8d8');
+          rect(ctx, cx + 4, sy + 12, 8, 3, '#c4d6be');
+          rect(ctx, cx + 10, sy + 5, 2, 2, '#eedfb8');
         } else {
-          /* 작은 벽 선반 + 책 */
-          rect(ctx, cx, sy, 28, 2, '#c98f58');
-          rect(ctx, cx + 1, sy + 2, 2, 2, '#8a5a34');
-          rect(ctx, cx + 25, sy + 2, 2, 2, '#8a5a34');
+          /* 작은 벽 선반 + 옅은 책들 */
+          rect(ctx, cx, sy, 28, 2, '#d8bd9c');
+          rect(ctx, cx + 1, sy + 2, 2, 2, '#bda184');
+          rect(ctx, cx + 25, sy + 2, 2, 2, '#bda184');
           var nb = 3 + Math.floor(hs * 10) % 3;
           for (var b = 0; b < nb; b++) {
             var bh = 5 + Math.floor(hash(seed + b * 3) * 4);
-            rect(ctx, cx + 3 + b * 3, sy - bh, 2, bh, BOOK_COLS[(b + ci + k) % BOOK_COLS.length]);
+            rect(ctx, cx + 3 + b * 3, sy - bh, 2, bh, BOOK_BG[(b + ci + k) % BOOK_BG.length]);
           }
         }
       }
@@ -518,7 +526,8 @@
         var cx = -20 + hash(seed) * (W + 40) + k * 34;
         var cy = H - ((ci * cell + k * 58 + hs * 30) - par);
         if (cy < -30 || cy > H + 34) continue;
-        puff(ctx, cx, cy, 0.75 + hs2 * 0.7, 'rgba(255,255,255,0.7)', 'rgba(186,224,250,0.55)');
+        /* 배경 구름은 하늘빛으로 눌러 낮은 대비로 — 발판 구름(흰색 + 진한 외곽선)과 확실히 구분 */
+        puff(ctx, cx, cy, 0.75 + hs2 * 0.7, 'rgba(226,242,255,0.52)', 'rgba(178,216,246,0.38)');
       }
     }
     /* 멀리 날아가는 새 */
@@ -571,19 +580,19 @@
     /* 해: 노을 구간을 오르는 동안 천천히 아래로 지는 해 */
     var sunX = W * 0.66, sunY = 413 - 0.114 * (camY - 8600);
     if (sunY > -46 && sunY < H + 46) {
-      ctx.globalAlpha = a * 0.2;
+      ctx.globalAlpha = a * 0.14;
       disc(ctx, sunX, sunY, 42, '#fff3c4', '#ffd58a');
-      ctx.globalAlpha = a;
+      ctx.globalAlpha = a * 0.85;
       disc(ctx, sunX, sunY, 31, '#fff0b0', '#ffb86a');
       disc(ctx, sunX, sunY, 23, '#fff6c8', '#ffd28a');
     }
-    /* 멀리 구름 실루엣 두 겹 (패럴랙스) */
-    var farCol = css(mix(pal.sky[2], [112, 52, 104], 0.55));
-    var nearCol = css(mix(pal.sky[1], [96, 40, 92], 0.7));
-    cloudBank(ctx, camY * 0.28 + time * 3, 150, farCol, 1.9, 0.85, a);
-    cloudBank(ctx, camY * 0.44 + time * 6, 175, nearCol, 1.25, 0.7, a);
+    /* 멀리 구름 실루엣 두 겹 — 밝고 옅은 파스텔로 뒤로 물린다 (발판은 진한 자주 외곽선) */
+    var farCol = css(mix(pal.sky[2], [224, 168, 172], 0.55));
+    var nearCol = css(mix(pal.sky[1], [206, 132, 146], 0.45));
+    cloudBank(ctx, camY * 0.28 + time * 3, 150, farCol, 1.9, 0.85, a * 0.5);
+    cloudBank(ctx, camY * 0.44 + time * 6, 175, nearCol, 1.25, 0.7, a * 0.34);
     /* 새 실루엣 */
-    ctx.globalAlpha = a * 0.8;
+    ctx.globalAlpha = a * 0.5;
     for (var b = 0; b < 4; b++) {
       var bx = ((time * (11 + b * 3) + b * 49) % (W + 30)) - 15;
       var by = Math.round(H * 0.16 + b * 26 + Math.sin(time * 0.8 + b * 1.7) * 6);
@@ -608,7 +617,7 @@
         var sy = H - (cy * cell + h3 * 22 - par);
         if (sy < -4 || sy > H + 4) continue;
         var tw = 0.5 + 0.5 * Math.sin(time * 2.6 + h1 * 50);
-        ctx.globalAlpha = a * (0.35 + 0.65 * tw);
+        ctx.globalAlpha = a * 0.8 * (0.3 + 0.6 * tw);
         if (h1 < 0.07) {
           rect(ctx, sx - 1, sy, 3, 1, '#fff8d0'); rect(ctx, sx, sy - 1, 1, 3, '#fff8d0'); rect(ctx, sx, sy, 1, 1, '#ffffff');
         } else {
@@ -619,9 +628,9 @@
     /* 달 */
     var moonX = 38, moonY = H * 0.22 + (camY - 16000) * 0.03;
     if (moonY > -30 && moonY < H + 30) {
-      ctx.globalAlpha = a * 0.16;
+      ctx.globalAlpha = a * 0.12;
       disc(ctx, moonX, moonY, 21, '#fff6c8', '#fff6c8');
-      ctx.globalAlpha = a;
+      ctx.globalAlpha = a * 0.9;
       disc(ctx, moonX, moonY, 14, '#fff6cc', '#f4e4a8');
       rect(ctx, moonX - 6, moonY - 4, 4, 3, '#e8d596');
       rect(ctx, moonX + 3, moonY + 2, 5, 4, '#e8d596');
@@ -653,16 +662,16 @@
     ctx.globalAlpha = 1;
   }
 
-  /* ============================== 발판 그리기 ============================== */
+  /* ============================== 발판 그리기 ==============================
+     모든 발판: 1px 진한 도트 외곽선 + 밝은 상판 하이라이트(2px) + 어두운 아래 그림자 립.
+     · room  = 나무 책장 선반 (진한 흑갈색 외곽선 + 크림/허니 상판)
+     · sky   = 구름 (진한 청남색 외곽선 + 흰 상판)
+     · sunset= 구름 (짙은 자주/갈색 외곽선 + 크림 상판)
+     · night = 구름 (짙은 남색 외곽선 + 옅은 발광 테두리)
+     · fragile: room = 주황 택배 상자(테이프·균열), 그 밖 = 반투명 보라 위스프(점선 테두리) */
   function drawShelf(ctx, sx, sy, w, pl, pal) {
     var c = pal.plat;
-    rect(ctx, sx + 1, sy, w - 2, 1, css(c.hi));
-    rect(ctx, sx, sy + 1, w, 1, css(c.top));
-    rect(ctx, sx, sy + 2, w, 2, css(c.body));
-    rect(ctx, sx + 1, sy + 4, w - 2, 1, css(c.shade));
-    rect(ctx, sx + 2, sy + 5, w - 4, 1, css(c.edge));
-    rect(ctx, sx + 5, sy + 2, 1, 2, css(c.shade));
-    rect(ctx, sx + w - 6, sy + 2, 1, 2, css(c.shade));
+    var line = css(c.outline);
 
     /* 책장 선반 위 소품: 양 끝에만 작게 (고양이 발자리와 겹치지 않게) */
     var seed = pl.seed * 977;
@@ -683,63 +692,199 @@
       rect(ctx, sx + w - 7, sy - 2, 5, 2, BOOK_COLS[Math.floor(hash(seed + 2.2) * BOOK_COLS.length)]);
     }
 
+    /* 1px 진한 외곽선 사각 실루엣 (위 sy-1 ~ 아래 sy+6) */
+    rect(ctx, sx, sy - 1, w, 1, line);
+    rect(ctx, sx, sy, 1, 7, line);
+    rect(ctx, sx + w - 1, sy, 1, 7, line);
+    rect(ctx, sx, sy + 6, w, 1, line);
+    /* 밝은 크림/허니 상판 2px 하이라이트 */
+    rect(ctx, sx + 1, sy, w - 2, 1, css(c.hi));
+    rect(ctx, sx + 1, sy + 1, w - 2, 1, css(c.top));
+    /* 몸통 */
+    rect(ctx, sx + 1, sy + 2, w - 2, 2, css(c.body));
+    rect(ctx, sx + 1, sy + 4, w - 2, 1, css(c.shade));
+    /* 짙은 아래 그림자 립 */
+    rect(ctx, sx + 1, sy + 5, w - 2, 1, css(c.lip));
+    /* 나무 결/못 */
+    rect(ctx, sx + 5, sy + 2, 1, 2, css(c.shade));
+    rect(ctx, sx + w - 6, sy + 2, 1, 2, css(c.shade));
+
+    if (pl.type === 'start') {
+      /* 시작 발판: 밝은 상판을 더 밝게 + 양 끝 주황 리본으로 한눈에 구분 */
+      rect(ctx, sx + 2, sy, w - 4, 2, '#fffbe6');
+      rect(ctx, sx, sy + 2, 2, 4, '#e0654f');
+      rect(ctx, sx + w - 2, sy + 2, 2, 4, '#e0654f');
+      rect(ctx, sx, sy + 2, 1, 4, line);
+      rect(ctx, sx + w - 1, sy + 2, 1, 4, line);
+    }
+
     if (pl.type === 'moving') {
-      rect(ctx, sx + 3, sy + 6, 3, 2, css(c.edge));
-      rect(ctx, sx + w - 6, sy + 6, 3, 2, css(c.edge));
-      rect(ctx, sx - 4, sy + 3, 3, 1, css(c.shade));
-      rect(ctx, sx + w + 1, sy + 3, 3, 1, css(c.shade));
+      /* 움직이는 발판 표시: 양쪽 화살표 촉 */
+      rect(ctx, sx - 4, sy + 3, 3, 1, line);
+      rect(ctx, sx + w + 1, sy + 3, 3, 1, line);
+      rect(ctx, sx - 3, sy + 2, 1, 1, line);
+      rect(ctx, sx - 3, sy + 4, 1, 1, line);
+      rect(ctx, sx + w + 2, sy + 2, 1, 1, line);
+      rect(ctx, sx + w + 2, sy + 4, 1, 1, line);
+      rect(ctx, sx + 3, sy + 6, 3, 2, line);
+      rect(ctx, sx + w - 6, sy + 6, 3, 2, line);
     }
   }
 
   function drawCloud(ctx, sx, sy, w, pl, pal) {
     var c = pal.plat;
-    rect(ctx, sx + 3, sy - 1, 5, 1, css(c.hi));
-    rect(ctx, sx + w - 8, sy - 1, 5, 1, css(c.hi));
-    rect(ctx, sx + 2, sy, w - 4, 1, css(c.top));
-    rect(ctx, sx + 1, sy + 1, w - 2, 2, css(c.body));
-    rect(ctx, sx, sy + 3, w, 1, css(c.body));
+    var line = css(c.outline);
+    var nightTheme = pal.i === 3;
+    var seed = pl.seed * 977;
+
+    /* 밤 테마: 바깥쪽 옅은 발광 후광 */
+    if (nightTheme) {
+      ctx.globalAlpha = 0.22;
+      rect(ctx, sx + 2, sy - 3, 8, 1, css(c.rim));
+      rect(ctx, sx + w - 10, sy - 3, 8, 1, css(c.rim));
+      rect(ctx, sx - 1, sy - 1, 1, 9, css(c.rim));
+      rect(ctx, sx + w, sy - 1, 1, 9, css(c.rim));
+      rect(ctx, sx + 2, sy + 8, w - 4, 1, css(c.rim));
+      ctx.globalAlpha = 1;
+    }
+
+    /* 1px 진한 외곽선 구름 실루엣: 위 두 봉우리 + 둥근 모서리 */
+    rect(ctx, sx + 3, sy - 2, 6, 1, line);
+    rect(ctx, sx + w - 9, sy - 2, 6, 1, line);
+    rect(ctx, sx + 1, sy - 1, w - 2, 1, line);
+    rect(ctx, sx, sy, w, 7, line);            /* sy ~ sy+6 */
+    rect(ctx, sx + 1, sy + 7, w - 2, 1, line);
+
+    /* 상단 밝은 하이라이트 (2px) + 봉우리 안쪽 */
+    if (nightTheme) {
+      rect(ctx, sx + 4, sy - 1, 4, 1, css(c.hi));
+      rect(ctx, sx + w - 8, sy - 1, 4, 1, css(c.hi));
+    }
+    rect(ctx, sx + 1, sy, w - 2, 1, css(c.hi));
+    rect(ctx, sx + 1, sy + 1, w - 2, 1, css(c.top));
+    /* 몸통 */
+    rect(ctx, sx + 1, sy + 2, w - 2, 2, css(c.body));
+    /* 하단 볼륨 음영 + 짙은 그림자 립 */
     rect(ctx, sx + 1, sy + 4, w - 2, 1, css(c.shade));
-    rect(ctx, sx + 3, sy + 5, w - 6, 1, css(c.edge));
+    rect(ctx, sx + 1, sy + 5, w - 2, 1, css(c.lip));
+    rect(ctx, sx + 2, sy + 6, w - 4, 1, css(c.lip));
+
+    if (nightTheme) {
+      /* 밤: 상판 아래 옅은 발광 테두리 (안쪽 1px) */
+      rect(ctx, sx + 1, sy + 1, 1, 5, css(c.rim));
+      rect(ctx, sx + w - 2, sy + 1, 1, 5, css(c.rim));
+      rect(ctx, sx + 2, sy + 1, w - 4, 1, css(c.rim));
+    }
+
+    /* 작은 구름 꼬리 디테일 (일반 발판 구분용) */
+    if (seed > 0.5) {
+      rect(ctx, sx + 7, sy + 3, 3, 1, css(c.shade));
+      rect(ctx, sx + w - 11, sy + 3, 3, 1, css(c.shade));
+    }
+
     if (pl.type === 'moving') {
-      rect(ctx, sx - 4, sy + 2, 3, 1, css(c.shade));
-      rect(ctx, sx + w + 1, sy + 2, 3, 1, css(c.shade));
+      /* 움직이는 발판 표시: 양쪽 화살표 촉 */
+      rect(ctx, sx - 4, sy + 3, 3, 1, line);
+      rect(ctx, sx + w + 1, sy + 3, 3, 1, line);
+      rect(ctx, sx - 3, sy + 2, 1, 1, line);
+      rect(ctx, sx - 3, sy + 4, 1, 1, line);
+      rect(ctx, sx + w + 2, sy + 2, 1, 1, line);
+      rect(ctx, sx + w + 2, sy + 4, 1, 1, line);
     }
   }
 
   function drawBox(ctx, sx, sy, w) {
-    rect(ctx, sx + 1, sy, w - 2, 1, '#eccb92');
-    rect(ctx, sx, sy + 1, w, 2, '#c99558');
-    rect(ctx, sx + 1, sy + 3, w - 2, 2, '#c99558');
-    rect(ctx, sx + 2, sy + 5, w - 4, 1, '#a6723c');
-    rect(ctx, sx + 4, sy + 6, w - 8, 1, '#6e4626');
-    rect(ctx, sx + Math.round(w / 2) - 2, sy, 5, 5, '#f2dfae');
-    rect(ctx, sx + Math.round(w / 2) - 2, sy + 3, 5, 1, '#d8bd82');
-    rect(ctx, sx + 3, sy + 1, 1, 2, '#a6723c');
-    rect(ctx, sx + w - 4, sy + 1, 1, 2, '#a6723c');
-    /* 살짝 찢어진 모서리 */
-    rect(ctx, sx, sy, 2, 1, '#6e4626');
-    rect(ctx, sx + w - 2, sy, 2, 1, '#6e4626');
+    /* 부서지는 택배 상자 (방 테마): 주황 + 크림 테이프 + 짙은 균열 + 외곽선 */
+    var line = '#4a230f';
+    /* 1px 외곽선 */
+    rect(ctx, sx, sy - 1, w, 1, line);
+    rect(ctx, sx, sy, 1, 7, line);
+    rect(ctx, sx + w - 1, sy, 1, 7, line);
+    rect(ctx, sx, sy + 6, w, 1, line);
+    /* 밝은 상판 하이라이트 (주황 계열) */
+    rect(ctx, sx + 1, sy, w - 2, 1, '#ffe4b8');
+    rect(ctx, sx + 1, sy + 1, w - 2, 1, '#ffc274');
+    /* 본체 주황 */
+    rect(ctx, sx + 1, sy + 2, w - 2, 2, '#f29a44');
+    rect(ctx, sx + 1, sy + 4, w - 2, 1, '#c96e28');
+    rect(ctx, sx + 1, sy + 5, w - 2, 1, '#8a4316');
+    /* 가운데 포장 테이프 */
+    var mx = sx + Math.round(w / 2) - 3;
+    rect(ctx, mx, sy, 6, 2, '#fff3cf');
+    rect(ctx, mx, sy + 2, 6, 3, '#f2d89a');
+    rect(ctx, mx + 5, sy + 2, 1, 4, '#c39a54');
+    rect(ctx, mx + 1, sy + 2, 1, 4, '#fff8e0');
+    /* 뚜렷한 지그재그 균열 */
+    rect(ctx, sx + 4, sy + 1, 1, 2, '#6e3412');
+    rect(ctx, sx + 5, sy + 3, 1, 1, '#6e3412');
+    rect(ctx, sx + 6, sy + 4, 1, 2, '#6e3412');
+    rect(ctx, sx + w - 6, sy + 2, 1, 2, '#6e3412');
+    rect(ctx, sx + w - 7, sy + 4, 1, 1, '#6e3412');
+    rect(ctx, sx + w - 8, sy + 5, 1, 1, '#6e3412');
+    /* 찢어진 모서리 */
+    rect(ctx, sx + 1, sy + 5, 3, 1, '#ffe9c4');
+    rect(ctx, sx + w - 4, sy + 1, 3, 1, '#ffe9c4');
   }
 
   function drawWisp(ctx, sx, sy, w, pal) {
-    var c = pal.plat;
-    ctx.globalAlpha = 0.78;
-    rect(ctx, sx + 4, sy, w - 8, 1, css(c.top));
-    rect(ctx, sx + 1, sy + 1, w - 2, 2, css(c.body));
-    rect(ctx, sx + 3, sy + 3, w - 6, 1, css(c.shade));
+    /* 부서지는 위스프 구름: 반투명 보랏빛 + 보라/하늘 점선 테두리 + 꼬리 */
+    var outA = '#7a5ce0';
+    var outB = '#46c8ff';
+    /* 반투명 몸통 */
+    ctx.globalAlpha = 0.5;
+    rect(ctx, sx + 3, sy - 1, w - 6, 1, '#f4eeff');
+    rect(ctx, sx + 1, sy, w - 2, 2, '#d8ccff');
+    rect(ctx, sx + 1, sy + 2, w - 2, 2, '#b7a4f5');
+    rect(ctx, sx + 2, sy + 4, w - 4, 1, '#9d84e8');
+    ctx.globalAlpha = 0.85;
+    /* 위스프 꼬리 (양쪽으로 흐르는 가는 선) */
+    rect(ctx, sx - 3, sy + 2, 3, 1, outB);
+    rect(ctx, sx - 5, sy + 4, 2, 1, outA);
+    rect(ctx, sx + w, sy + 2, 3, 1, outB);
+    rect(ctx, sx + w + 3, sy + 4, 2, 1, outA);
+    /* 점선 테두리 (보라 ↔ 하늘 번갈아, 2px 칸 + 2px 틈) */
+    var dx, dy;
+    for (dx = 1; dx < w - 1; dx += 4) {
+      var seg = Math.min(2, w - 1 - dx);
+      var c1 = (Math.floor((dx - 1) / 4) % 2 === 0) ? outA : outB;
+      var c2 = c1 === outA ? outB : outA;
+      rect(ctx, sx + dx, sy - 2, seg, 1, c1);
+      rect(ctx, sx + dx, sy + 5, seg, 1, c2);
+    }
+    for (dy = 0; dy < 6; dy += 2) {
+      var cs = (dy % 4 === 0) ? outA : outB;
+      var cs2 = cs === outA ? outB : outA;
+      rect(ctx, sx, sy + dy, 1, 1, cs);
+      rect(ctx, sx + w - 1, sy + dy, 1, 1, cs2);
+    }
+    /* 밝은 반투명 하이라이트 + 작은 구멍 */
+    ctx.globalAlpha = 0.9;
+    rect(ctx, sx + 4, sy, w - 8, 1, '#ffffff');
+    rect(ctx, sx + Math.round(w * 0.3), sy + 2, 2, 1, '#ffffff');
+    rect(ctx, sx + Math.round(w * 0.65), sy + 3, 2, 1, '#ffffff');
     ctx.globalAlpha = 1;
-    rect(ctx, sx + 4, sy + 5, 1, 1, css(c.shade));
-    rect(ctx, sx + w - 6, sy + 5, 1, 1, css(c.shade));
   }
 
   function drawSpring(ctx, cx, sy, anim) {
     var ext = 0;
     if (anim > 0.16) ext = -2;        /* 눌린 상태 */
     else if (anim > 0) ext = 2;       /* 튀어 오른 상태 */
-    var pad = sy - 6 + ext;
-    for (var ry = pad + 2; ry < sy; ry++) rect(ctx, cx - 3, ry, 6, 1, ((sy - ry) % 2 === 0) ? '#e4e7f2' : '#8f95b8');
-    rect(ctx, cx - 5, pad, 10, 1, '#ffc2cb');
-    rect(ctx, cx - 5, pad + 1, 10, 1, '#ff7d93');
+    var base = sy - 2;                /* 플랫폼 윗면 외곽선 바로 위에 앉는다 */
+    var pad = base - 7 + ext;
+    var line = '#4c1d34';
+    /* 코일: 밝은/어두운 줄무늬 + 양옆 짙은 외곽선 */
+    for (var ry = pad + 5; ry < base; ry++) {
+      rect(ctx, cx - 4, ry, 1, 1, line);
+      rect(ctx, cx + 3, ry, 1, 1, line);
+      rect(ctx, cx - 3, ry, 6, 1, ((base - ry) % 2 === 0) ? '#eef1ff' : '#7b82aa');
+    }
+    /* 쿠션 패드: 짙은 외곽선 + 밝은 윗면 + 핑크 몸통 + 진한 밑면 */
+    rect(ctx, cx - 6, pad, 12, 1, line);
+    rect(ctx, cx - 7, pad + 1, 14, 3, line);
+    rect(ctx, cx - 6, pad + 4, 12, 1, line);
+    rect(ctx, cx - 6, pad + 1, 12, 1, '#ffe3ea');
+    rect(ctx, cx - 6, pad + 2, 12, 1, '#ff7d96');
+    rect(ctx, cx - 6, pad + 3, 12, 1, '#c93a62');
   }
 
   function drawPlatform(ctx, pl, camY, pal) {
@@ -894,14 +1039,19 @@
     rect(ctx, 0, 300, W, 2, '#c98f58');
     rect(ctx, 0, 302, W, 6, '#f3d0a2');
 
-    /* 커다란 책장 선반 */
+    /* 커다란 책장 선반 (플랫폼과 같은 외곽선 + 밝은 상판 + 그림자 립) */
     var sy = TITLE.shelfY, sx = 12, sw = W - 24;
     var c = pal.plat;
+    var lineT = css(c.outline);
+    rect(ctx, sx, sy - 1, sw, 1, lineT);
+    rect(ctx, sx, sy, 1, 8, lineT);
+    rect(ctx, sx + sw - 1, sy, 1, 8, lineT);
+    rect(ctx, sx, sy + 7, sw, 1, lineT);
     rect(ctx, sx + 1, sy, sw - 2, 1, css(c.hi));
-    rect(ctx, sx, sy + 1, sw, 1, css(c.top));
-    rect(ctx, sx, sy + 2, sw, 3, css(c.body));
+    rect(ctx, sx + 1, sy + 1, sw - 2, 1, css(c.top));
+    rect(ctx, sx + 1, sy + 2, sw - 2, 3, css(c.body));
     rect(ctx, sx + 1, sy + 5, sw - 2, 1, css(c.shade));
-    rect(ctx, sx + 2, sy + 6, sw - 4, 1, css(c.edge));
+    rect(ctx, sx + 1, sy + 6, sw - 2, 1, css(c.lip));
     /* 양 끝 책과 화분 */
     for (var b = 0; b < 4; b++) {
       var bh = 8 + Math.floor(hash(b * 3.1 + 1) * 6);
@@ -914,8 +1064,12 @@
       rect(ctx, sx + sw - 5 - b * 4, sy - bh2 + 2, 3, 1, 'rgba(255,255,255,0.25)');
     }
     /* 선반 지지대 */
-    rect(ctx, sx + 10, sy + 7, 4, 10, css(c.shade));
-    rect(ctx, sx + sw - 14, sy + 7, 4, 10, css(c.shade));
+    rect(ctx, sx + 10, sy + 8, 4, 10, css(c.shade));
+    rect(ctx, sx + sw - 14, sy + 8, 4, 10, css(c.shade));
+    rect(ctx, sx + 10, sy + 8, 1, 10, lineT);
+    rect(ctx, sx + 13, sy + 8, 1, 10, lineT);
+    rect(ctx, sx + sw - 14, sy + 8, 1, 10, lineT);
+    rect(ctx, sx + sw - 11, sy + 8, 1, 10, lineT);
 
     /* 둥둥 뜬 간식들 */
     var items = [

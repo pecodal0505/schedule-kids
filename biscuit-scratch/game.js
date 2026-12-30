@@ -2,6 +2,8 @@
    비스킷 스크래치 — 고양이 소파 긁기 리듬게임
    ------------------------------------------------------------
    · Web Audio (currentTime 기준 lookahead 스케줄러) 로 멜로디·반주·효과음 합성
+   · 노트·카운트인·박자 클릭·마디 계산은 모두 곡별 박자(chart.beatsPerBar,
+     chart.beat, chart.leadIn, chart.countLabels)를 따른다 (4/4 하드코딩 없음)
    · 두 앞발(왼발/오른발) 노트를 박자에 맞춰 누르면 소파 등받이에 흠집(스크래치)이 쌓인다
    · 80점 이상 클리어 → 소파가 명화(모노크롬 스크래치 판화)로 반짝 변신 + 명화 갤러리에 저장
    · 저장 키(bs_*): bs_player, bs_muted, bs_best_<player>_<songId>, bs_art_<songId>
@@ -949,8 +951,10 @@
     var chart = g.chart;
     var txt = '';
     if (!g.finishing && ct < chart.leadIn + 0.001) {
+      /* 박자표에 맞춘 카운트인: 4/4 [3,2,1,고!], 3/4 [3,2,고!], 2/4 [3,고!] */
       var idx = Math.floor(Math.max(0, ct) / chart.beat);
-      txt = ['3', '2', '1', '고!'][clamp(idx, 0, 3)] || '3';
+      var labels = chart.countLabels || ['3', '2', '1', '고!'];
+      txt = labels[clamp(idx, 0, labels.length - 1)] || labels[0] || '3';
     }
     if (txt !== g.cdShown) {
       g.cdShown = txt;
