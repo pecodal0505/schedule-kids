@@ -30,6 +30,7 @@
     {
       id: 'rye_essay2_thu', child: 'ryeoeun', title: '논술2',
       dates: ['2026-12-31', '2027-01-07'], start: '15:30', end: '17:00',
+      cancels: ['2027-01-07'],
       note: '1/13부터 수 17:10'
     },
     {
