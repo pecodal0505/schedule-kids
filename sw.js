@@ -10,23 +10,29 @@
    ============================================================ */
 'use strict';
 
-const VERSION = 'v1.3.0';
+const VERSION = 'v1.4.0';
 const CACHE_PREFIX = 'pwa-kids-';
 const CACHE = CACHE_PREFIX + VERSION;
 
 const ASSETS = [
   './',
   './index.html',
+  './rye.html',
+  './yeo.html',
   './styles.css',
   './config.js',
   './sync.js',
   './data.js',
+  './game-lock.js',
+  './game-gate.js',
   './hanja-strokes.js',
   './audio.js',
   './sound.js',
   './stroke-lab.js',
   './app.js',
   './manifest.json',
+  './manifest-rye.json',
+  './manifest-yeo.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',

@@ -11,6 +11,58 @@
   };
   const KID_ORDER = ['ryeoeun', 'yeorip'];
 
+  /* ================= 아이 전용 모드 · 부모 PIN ================= */
+  const KID_ALIAS = { rye: 'ryeoeun', ryeoeun: 'ryeoeun', yeo: 'yeorip', yeorip: 'yeorip' };
+  function detectDedicated() {
+    try {
+      if (window.KIDS_DEDICATED && KID_ALIAS[window.KIDS_DEDICATED]) return KID_ALIAS[window.KIDS_DEDICATED];
+      const q = new URLSearchParams(window.location.search);
+      const k = q.get('kid');
+      if (k && KID_ALIAS[k]) return KID_ALIAS[k];
+    } catch (e) {}
+    return null;
+  }
+  const DEDICATED = detectDedicated();   // 'ryeoeun' | 'yeorip' | null
+  /* 이 기기가 아이 전용 화면으로 열렸는지 기억 (게임 직접 주소 잠금 확인용).
+     부모님 기본 주소(index.html)로 열면 지운다. */
+  try {
+    if (DEDICATED) localStorage.setItem('kids_device_kid', DEDICATED);
+    else localStorage.removeItem('kids_device_kid');
+  } catch (e) {}
+  if (DEDICATED) {
+    try {
+      const shortName = DEDICATED === 'ryeoeun' ? '려은 일정' : '여립 일정';
+      document.title = shortName;
+      const at = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+      if (at) at.setAttribute('content', shortName);
+      const an = document.querySelector('meta[name="application-name"]');
+      if (an) an.setAttribute('content', shortName);
+      const mf = document.querySelector('link[rel="manifest"]');
+      if (mf) mf.setAttribute('href', DEDICATED === 'ryeoeun' ? './manifest-rye.json' : './manifest-yeo.json');
+    } catch (e) {}
+  }
+
+  /* 부모 PIN: config.js 의 familyPin(고정) > 이 기기의 kids_parent_pin > 예전 pwasync_pin */
+  const PARENT_PIN_KEY = 'kids_parent_pin';
+  const LEGACY_PIN_KEY = 'pwasync_pin';
+  function configPin() {
+    const v = window.PWA_CONFIG && window.PWA_CONFIG.familyPin ? String(window.PWA_CONFIG.familyPin) : '';
+    return /^\d{4}$/.test(v) ? v : '';
+  }
+  function storedPin() {
+    try {
+      const v = localStorage.getItem(PARENT_PIN_KEY) || localStorage.getItem(LEGACY_PIN_KEY) || '';
+      return /^\d{4}$/.test(v) ? v : '';
+    } catch (e) { return ''; }
+  }
+  function parentPin() { return configPin() || storedPin(); }
+  function saveParentPin(pin) {
+    try { localStorage.setItem(PARENT_PIN_KEY, pin); localStorage.setItem(LEGACY_PIN_KEY, pin); } catch (e) {}
+  }
+  function clearParentPin() {
+    try { localStorage.removeItem(PARENT_PIN_KEY); localStorage.removeItem(LEGACY_PIN_KEY); } catch (e) {}
+  }
+
   /* ================= 저장소 ================= */
   const NS = 'kidschk_';
   const store = {
@@ -550,9 +602,11 @@
 
   /* ================= 화면 상태 ================= */
   const S = {
-    mode: 'parent',
+    mode: DEDICATED ? 'kid' : 'parent',
+    locked: !!DEDICATED,
+    pin: null,
     parentTab: 'today',
-    kid: 'ryeoeun',
+    kid: DEDICATED || 'ryeoeun',
     kidTab: 'today',
     filter: 'all',
     calMode: 'month',
@@ -903,15 +957,40 @@
   }
 
   /* ================= 부모 화면 ================= */
+  function gameHref(page) {
+    if (!DEDICATED) return './' + page;
+    return './' + page + '?kid=' + DEDICATED + (S.locked ? '' : '&parent=1');
+  }
+  function gameLockStatus() {
+    if (!window.KidsGameLock) return null;
+    try { return window.KidsGameLock.status(S.kid, T); } catch (e) { return null; }
+  }
+  function gameBlocked() {
+    if (!isLockedKid()) return false;
+    const st = gameLockStatus();
+    return !!(st && !st.open);
+  }
   function jumpLink() {
+    if (gameBlocked()) {
+      return h('button', {
+        type: 'button', class: 'jump-link locked', 'data-act': 'game-locked',
+        'aria-label': '비스킷 점프 잠김 — 어제 일과 확인'
+      }, '🔒 비스킷 점프');
+    }
     return h('a', {
-      class: 'jump-link', href: './biscuit-jump/index.html',
+      class: 'jump-link', href: gameHref('biscuit-jump/index.html'),
       'aria-label': '비스킷 점프 게임 열기'
     }, '🐾 비스킷 점프');
   }
   function scratchLink() {
+    if (gameBlocked()) {
+      return h('button', {
+        type: 'button', class: 'jump-link scratch-link locked', 'data-act': 'game-locked',
+        'aria-label': '비스킷 스크래치 잠김 — 어제 일과 확인'
+      }, '🔒 비스킷 스크래치');
+    }
     return h('a', {
-      class: 'jump-link scratch-link', href: './biscuit-scratch/index.html',
+      class: 'jump-link scratch-link', href: gameHref('biscuit-scratch/index.html'),
       'aria-label': '비스킷 스크래치 리듬게임 열기'
     }, '🎵 비스킷 스크래치');
   }
@@ -919,6 +998,10 @@
     return h('div', { class: 'head-links' }, jumpLink(), scratchLink());
   }
   function parentHead() {
+    const right = h('div', { style: 'display:flex;flex-direction:column;align-items:flex-end;gap:6px' },
+      DEDICATED ? h('button', { class: 'pill-btn lock-btn', type: 'button', 'data-act': 'relock', 'aria-label': '아이 화면으로 다시 잠그기' }, '🔒 다시 잠그기') : null,
+      h('button', { class: 'pill-btn', type: 'button', 'data-act': 'to-kid' }, icon('eye'), '아이 보기')
+    );
     return h('div', { class: 'page-head' },
       h('div', { class: 'head-top' },
         h('div', null,
@@ -926,7 +1009,7 @@
           h('div', { class: 'head-title', text: '아이들 일정' }),
           gameLinks()
         ),
-        h('button', { class: 'pill-btn', type: 'button', 'data-act': 'to-kid' }, icon('eye'), '아이 보기')
+        right
       )
     );
   }
@@ -1363,6 +1446,73 @@
     );
   }
 
+  function gameLockCard() {
+    const wrap = h('div', { class: 'sec' },
+      h('div', { class: 'sec-head' }, h('div', { class: 'sec-title', text: '게임 잠금 설정' })),
+      h('div', { class: 'info-card', style: 'margin-bottom:10px', text: '어제 영어·한자·과제를 다 하면 오늘 게임이 열려요.' })
+    );
+    KID_ORDER.forEach(function (c) {
+      const st = window.KidsGameLock ? window.KidsGameLock.status(c, T) : { open: false, override: null, source: 'auto', missing: [] };
+      const row = h('div', { class: 'manage-item', style: 'flex-direction:column;align-items:stretch;gap:10px' });
+      row.appendChild(h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap' },
+        h('div', { class: 'manage-t' }, childDot(c), ' ', KIDS[c].name),
+        h('span', { class: 'lock-badge ' + (st.open ? 'open' : 'locked'), text: window.KidsGameLock ? window.KidsGameLock.statusLabel(st) : '' })
+      ));
+      if (!st.open && st.source !== 'lock' && st.missing && st.missing.length) {
+        row.appendChild(h('div', { class: 'manage-s', text: '어제 남은 일과: ' + st.missing.join(' · ') }));
+      }
+      const seg = h('div', { class: 'seg3 lock-seg', role: 'group', 'aria-label': KIDS[c].name + ' 게임 잠금 설정' });
+      [['auto', '자동 (어제 완료)'], ['open', '오늘만 열기'], ['lock', '오늘만 잠그기']].forEach(function (opt) {
+        const on = opt[0] === 'auto' ? !st.override : st.override === opt[0];
+        const btn = h('button', {
+          type: 'button',
+          class: 'seg3-btn ' + opt[0] + (on ? ' on' : ''),
+          'data-act': 'game-lock:' + c + ':' + opt[0],
+          'aria-pressed': on ? 'true' : 'false',
+          text: opt[1]
+        });
+        seg.appendChild(btn);
+      });
+      row.appendChild(seg);
+      wrap.appendChild(row);
+    });
+    return wrap;
+  }
+
+  function pinCard() {
+    const cfg = configPin();
+    const has = !!storedPin();
+    const card = h('div', { class: 'info-card' });
+    if (cfg) {
+      card.appendChild(h('div', { text: '가족 PIN이 config.js에 설정되어 있어요.' }));
+    } else if (has) {
+      card.appendChild(h('div', { text: '부모 PIN 4자리가 설정되어 있어요. 아이 전용 화면에서 🔒 부모를 누르면 PIN을 물어요.' }));
+      card.appendChild(h('div', { style: 'display:flex;gap:8px;margin-top:10px;flex-wrap:wrap' },
+        h('button', { class: 'tiny-btn', type: 'button', 'data-act': 'pin-change' }, 'PIN 변경'),
+        h('button', { class: 'tiny-btn warn', type: 'button', 'data-act': 'pin-off-ask' }, 'PIN 끄기')
+      ));
+    } else {
+      card.appendChild(h('div', { text: '부모 PIN이 아직 없어요. 아이 전용 화면에서 🔒 부모를 처음 누를 때 4자리를 정해요.' }));
+      card.appendChild(h('div', { style: 'margin-top:10px' },
+        h('button', { class: 'tiny-btn', type: 'button', 'data-act': 'pin-set' }, 'PIN 설정')
+      ));
+    }
+    if (DEDICATED) {
+      card.appendChild(h('div', { style: 'margin-top:10px' },
+        h('button', { class: 'btn ghost sm', type: 'button', 'data-act': 'relock' }, '🔒 지금 다시 잠그기')
+      ));
+    }
+    return h('div', { class: 'sec' },
+      h('div', { class: 'sec-head' }, h('div', { class: 'sec-title', text: '부모 PIN' })),
+      card,
+      h('div', { class: 'info-card', style: 'margin-top:8px' },
+        h('div', { text: '아이 폰 홈 화면 주소' }),
+        h('div', { text: '려은 · .../schedule-kids/rye.html' }),
+        h('div', { text: '여립 · .../schedule-kids/yeo.html' })
+      )
+    );
+  }
+
   function parentManage() {
     const wrap = h('div');
     wrap.appendChild(h('div', { class: 'sec', style: 'margin-top:8px' },
@@ -1373,6 +1523,8 @@
     wrap.appendChild(offManageCard());
     wrap.appendChild(rewardCard());
     wrap.appendChild(customListCard());
+    wrap.appendChild(gameLockCard());
+    wrap.appendChild(pinCard());
     wrap.appendChild(h('div', { class: 'sec' },
       h('div', { class: 'sec-head' }, h('div', { class: 'sec-title', text: '휴강 · 방학 안내' })),
       h('div', { class: 'info-card' },
@@ -1387,8 +1539,10 @@
   }
 
   /* ================= 아이 화면 ================= */
+  function isLockedKid() { return !!(DEDICATED && S.locked); }
   function kidHead() {
     const kid = KIDS[S.kid];
+    const locked = isLockedKid();
     return h('div', { class: 'page-head' },
       h('div', { class: 'head-top' },
         h('div', null,
@@ -1396,11 +1550,14 @@
           h('div', { class: 'head-title' }, h('span', { class: 'who-' + kid.theme, text: kid.name }), '의 일정'),
           gameLinks()
         ),
-        h('button', { class: 'pill-btn', type: 'button', 'data-act': 'to-parent' }, '부모 보기')
+        locked
+          ? h('button', { class: 'pill-btn lock-btn', type: 'button', 'data-act': 'pin-open', 'aria-label': '부모 메뉴 열기 (PIN)' }, '🔒 부모')
+          : h('button', { class: 'pill-btn', type: 'button', 'data-act': 'to-parent' }, '부모 보기')
       )
     );
   }
   function kidSwitch() {
+    if (isLockedKid()) return h('span');
     const row = h('div', { class: 'filters' });
     KID_ORDER.forEach(function (c) {
       row.appendChild(h('button', {
@@ -1419,14 +1576,19 @@
         type: 'button', 'data-act': 'kid-tab:' + it[0]
       }, it[1]));
     });
-    row.appendChild(h('a', {
-      class: 'chip jump-chip', href: './biscuit-jump/index.html',
-      'aria-label': '비스킷 점프 게임 열기'
-    }, '🐾 비스킷 점프'));
-    row.appendChild(h('a', {
-      class: 'chip jump-chip scratch-chip', href: './biscuit-scratch/index.html',
-      'aria-label': '비스킷 스크래치 리듬게임 열기'
-    }, '🎵 비스킷 스크래치'));
+    if (gameBlocked()) {
+      row.appendChild(h('button', { class: 'chip jump-chip locked', type: 'button', 'data-act': 'game-locked', 'aria-label': '비스킷 점프 잠김' }, '🔒 비스킷 점프'));
+      row.appendChild(h('button', { class: 'chip jump-chip scratch-chip locked', type: 'button', 'data-act': 'game-locked', 'aria-label': '비스킷 스크래치 잠김' }, '🔒 비스킷 스크래치'));
+    } else {
+      row.appendChild(h('a', {
+        class: 'chip jump-chip', href: gameHref('biscuit-jump/index.html'),
+        'aria-label': '비스킷 점프 게임 열기'
+      }, '🐾 비스킷 점프'));
+      row.appendChild(h('a', {
+        class: 'chip jump-chip scratch-chip', href: gameHref('biscuit-scratch/index.html'),
+        'aria-label': '비스킷 스크래치 리듬게임 열기'
+      }, '🎵 비스킷 스크래치'));
+    }
     return row;
   }
 
@@ -1925,6 +2087,134 @@
     return sheet(body);
   }
 
+  function openPin(purpose) {
+    const has = !!parentPin();
+    let stage = 'new';
+    if (purpose === 'change') stage = has ? 'verify' : 'new';
+    else if (purpose === 'unlock') stage = has ? 'verify' : 'new';
+    S.modal = { type: 'pin' };
+    S.pin = { purpose: purpose, stage: stage, buf: '', temp: '', error: '' };
+    render();
+  }
+
+  function pinSheet() {
+    const p = S.pin || { purpose: 'unlock', stage: 'verify', buf: '', temp: '', error: '' };
+    let title = p.purpose === 'unlock' ? '부모 PIN' : '지금 PIN 확인';
+    let sub = '4자리 숫자를 눌러 주세요';
+    if (p.stage === 'new') {
+      title = p.purpose === 'unlock' ? '부모 PIN 4자리 처음 설정' : '새 PIN 4자리';
+      sub = p.purpose === 'unlock' ? '부모님만 아는 4자리를 정해 주세요' : '새 4자리 숫자를 눌러 주세요';
+    } else if (p.stage === 'confirm') {
+      title = 'PIN 확인';
+      sub = '같은 숫자를 한 번 더 눌러 주세요';
+    }
+    const dots = h('div', { class: 'pin-dots' + (p.error ? ' shake' : ''), 'aria-hidden': 'true' });
+    for (let i = 0; i < 4; i++) dots.appendChild(h('i', { class: i < p.buf.length ? 'on' : '' }));
+    const keys = h('div', { class: 'pin-keys', role: 'group', 'aria-label': 'PIN 숫자 패드' });
+    ['1', '2', '3', '4', '5', '6', '7', '8', '9'].forEach(function (n) {
+      keys.appendChild(h('button', { type: 'button', 'data-act': 'pin-key:' + n, text: n }));
+    });
+    keys.appendChild(h('span', { class: 'sp', 'aria-hidden': 'true' }));
+    keys.appendChild(h('button', { type: 'button', 'data-act': 'pin-key:0', text: '0' }));
+    keys.appendChild(h('button', { type: 'button', 'data-act': 'pin-key:del', 'aria-label': '한 글자 지우기', text: '⌫' }));
+    return sheet(h('div', { class: 'pin-sheet' },
+      sheetHead(title, sub),
+      dots,
+      keys,
+      h('div', { class: 'pin-msg', role: 'alert', text: p.error || '' })
+    ));
+  }
+
+  function finishPinUnlock() {
+    S.modal = null;
+    S.pin = null;
+    S.locked = false;
+    S.mode = 'parent';
+    S.parentTab = 'today';
+    if (DEDICATED) S.kid = DEDICATED;
+    resetLearnState();
+    render();
+    showToast('부모 모드로 열었어요');
+  }
+
+  function pinKey(d) {
+    const p = S.pin;
+    if (!p) return;
+    if (d === 'del') { p.error = ''; p.buf = p.buf.slice(0, -1); render(); return; }
+    if (p.buf.length >= 4) return;
+    p.error = '';
+    p.buf += d;
+    if (p.buf.length < 4) { render(); return; }
+    const entered = p.buf;
+    p.buf = '';
+    if (p.stage === 'verify') {
+      if (entered === parentPin()) {
+        if (p.purpose === 'unlock') { finishPinUnlock(); return; }
+        p.stage = 'new';
+        p.temp = '';
+        render();
+        return;
+      }
+      p.error = 'PIN이 맞지 않아요';
+      render();
+      return;
+    }
+    if (p.stage === 'new') {
+      p.temp = entered;
+      p.stage = 'confirm';
+      render();
+      return;
+    }
+    if (entered === p.temp) {
+      saveParentPin(p.temp);
+      if (p.purpose === 'unlock') { finishPinUnlock(); return; }
+      const msg = p.purpose === 'change' ? '부모 PIN을 바꿨어요' : '부모 PIN을 설정했어요';
+      S.modal = null;
+      S.pin = null;
+      showToast(msg);
+      render();
+      return;
+    }
+    p.stage = 'new';
+    p.temp = '';
+    p.error = '서로 달라요. 처음부터 다시 정해 주세요';
+    render();
+  }
+
+  function lockAgain() {
+    S.locked = true;
+    S.mode = 'kid';
+    S.kid = DEDICATED || S.kid;
+    S.kidTab = 'today';
+    S.parentTab = 'today';
+    S.modal = null;
+    S.pin = null;
+    resetLearnState();
+    render();
+  }
+
+  function gameLockedSheet() {
+    const st = gameLockStatus();
+    const missing = st ? st.missing : [];
+    const body = h('div');
+    body.appendChild(sheetHead('🔒 오늘은 게임 잠김', '어제 일과를 다 하면 열려요'));
+    if (missing.length) {
+      body.appendChild(h('div', { class: 'sheet-block' },
+        h('h4', { text: '어제 남은 일과' }),
+        h('p', { style: 'font-size:17px;font-weight:800;color:#133c3c', text: missing.join(' · ') })
+      ));
+      body.appendChild(h('div', { class: 'sheet-block' },
+        h('p', { text: '다 하면 내일 열려요!' })
+      ));
+    } else {
+      body.appendChild(h('div', { class: 'sheet-block' },
+        h('p', { text: '오늘은 부모님이 게임을 잠갔어요.' })
+      ));
+    }
+    body.appendChild(h('button', { class: 'btn dark', type: 'button', 'data-act': 'close-modal' }, '알겠어'));
+    return sheet(body);
+  }
+
   function confirmSheet(opts) {
     return sheet(h('div', null,
       sheetHead(opts.title, ''),
@@ -1960,6 +2250,9 @@
     else if (m.type === 'redeem') node = redeemSheet(m.child);
     else if (m.type === 'reset') node = confirmSheet({ title: '데이터를 초기화할까요?', body: '모든 기록·추가한 일정·과제를 지워요. 되돌릴 수 없어요.', okText: '초기화', act: 'reset-confirm', danger: true });
     else if (m.type === 'deleteCustom') node = confirmSheet({ title: '일정을 지울까요?', body: '이 일정을 지워요.', okText: '지우기', act: 'delete-custom-ok:' + m.id, danger: true });
+    else if (m.type === 'pin') node = pinSheet();
+    else if (m.type === 'pinOff') node = confirmSheet({ title: '부모 PIN을 끌까요?', body: '끄면 아이 전용 화면에서 🔒 부모를 누를 때 PIN을 묻지 않고 바로 열려요.', okText: 'PIN 끄기', act: 'pin-off', danger: true });
+    else if (m.type === 'gameLocked') node = gameLockedSheet();
     if (node) root.appendChild(node);
     requestAnimationFrame(attachHanja);
   }
@@ -2029,6 +2322,7 @@
   }
 
   function render() {
+    if (DEDICATED && S.locked) { S.mode = 'kid'; S.kid = DEDICATED; }
     const app = document.getElementById('app');
     const y = window.scrollY || 0;
     app.textContent = '';
@@ -2122,12 +2416,34 @@
   function handleAct(act, el, ev) {
     const p = act.split(':');
     const a = p[0];
+    /* 잠긴 아이 전용 화면에서는 부모 전환을 PIN 모달로 막는다 */
+    if (isLockedKid() && a !== 'pin-open' && a !== 'pin-key' && a !== 'close-modal' && a !== 'backdrop') {
+      if (a === 'to-parent' || a === 'set-kid' || a === 'parent-tab' || a === 'open-kid' || a === 'set-filter' || a === 'to-kid') { openPin('unlock'); return; }
+      if (a === 'goto-study' && p[1] !== S.kid) { openPin('unlock'); return; }
+    }
     switch (a) {
       case 'noop': return;
       case 'backdrop':
-        if (ev && ev.target === el) { S.modal = null; render(); }
+        if (ev && ev.target === el) { S.modal = null; S.pin = null; render(); }
         return;
-      case 'close-modal': S.modal = null; render(); return;
+      case 'close-modal': S.modal = null; S.pin = null; render(); return;
+      case 'pin-open': openPin('unlock'); return;
+      case 'pin-set': openPin('set'); return;
+      case 'pin-change': openPin('change'); return;
+      case 'pin-key': pinKey(p[1]); return;
+      case 'pin-off-ask': S.modal = { type: 'pinOff' }; render(); return;
+      case 'pin-off': clearParentPin(); S.modal = null; showToast('부모 PIN을 껐어요'); render(); return;
+      case 'relock': lockAgain(); return;
+      case 'game-locked': S.modal = { type: 'gameLocked' }; render(); return;
+      case 'game-lock': {
+        const child = p[1], val = p[2];
+        if (!window.KidsGameLock) return;
+        window.KidsGameLock.setOverride(child, val === 'auto' ? null : val, T);
+        const st = window.KidsGameLock.status(child, T);
+        showToast(KIDS[child].name + ' · ' + window.KidsGameLock.statusLabel(st));
+        render();
+        return;
+      }
       case 'to-kid':
         S.mode = 'kid';
         if (S.filter !== 'all') S.kid = S.filter;
@@ -2412,6 +2728,11 @@
   });
 
   document.addEventListener('keydown', function (e) {
+    if (S.modal && S.modal.type === 'pin') {
+      if (/^[0-9]$/.test(e.key)) { e.preventDefault(); pinKey(e.key); return; }
+      if (e.key === 'Backspace') { e.preventDefault(); pinKey('del'); return; }
+      if (e.key === 'Escape') { e.preventDefault(); S.modal = null; S.pin = null; render(); return; }
+    }
     if (e.key !== 'Enter' || !e.target) return;
     if (e.target.id === 'spell-input') {
       e.preventDefault();

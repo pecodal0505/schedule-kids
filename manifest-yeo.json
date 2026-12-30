@@ -1,0 +1,35 @@
+{
+  "id": "./yeo.html",
+  "name": "여립 일정",
+  "short_name": "여립 일정",
+  "description": "김여립의 일정, 매일 과제와 스탬프, 영어·국어·한자 공부, 그리고 비스킷 점프·비스킷 스크래치 게임",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./yeo.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F4F5F2",
+  "theme_color": "#F4F5F2",
+  "categories": ["education", "productivity", "games"],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

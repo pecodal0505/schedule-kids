@@ -685,3 +685,44 @@ button { border: none; background: none; padding: 0; cursor: pointer; }
 }
 .chip.jump-chip.scratch-chip:active { background: #d2eeea; }
 
+/* ---------- 부모 PIN · 게임 잠금 ---------- */
+.pill-btn.lock-btn {
+  min-height: 34px; padding: 0 11px; font-size: 12px; font-weight: 700;
+  color: #6b7876; background: rgba(255, 255, 255, 0.65); border-color: #e6eae4;
+  box-shadow: none;
+}
+.jump-link.locked, .chip.jump-chip.locked {
+  background: #eceeea; border: 1px solid #dfe3de; color: #8b9691;
+  box-shadow: none; opacity: 0.85; cursor: pointer;
+}
+.jump-link.locked:active { background: #e3e6e1; transform: scale(0.97); }
+.chip.jump-chip.locked { border-style: solid; }
+.chip.jump-chip.scratch-chip.locked { background: #eceeea; border-color: #dfe3de; color: #8b9691; }
+
+.lock-badge {
+  display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px;
+  font-size: 11.5px; font-weight: 800; letter-spacing: -0.1px;
+}
+.lock-badge.open { background: #e3f5ee; color: #14664a; }
+.lock-badge.locked { background: #fbdcd7; color: #9a2a1c; }
+.lock-seg { display: flex; width: 100%; }
+.lock-seg .seg3-btn { flex: 1; min-width: 0; padding: 0 6px; font-size: 12.5px; min-height: 42px; }
+.lock-seg .seg3-btn.open.on { background: #14664a; border-color: #14664a; color: #fff; }
+.lock-seg .seg3-btn.auto.on { background: var(--teal); border-color: var(--teal); color: #fff; }
+
+.pin-sheet .sheet-head { margin-bottom: 10px; }
+.pin-sheet .sheet-head > div { width: 100%; text-align: center; }
+.pin-dots { display: flex; justify-content: center; gap: 14px; margin: 4px 0 18px; height: 18px; }
+.pin-dots i { width: 16px; height: 16px; border-radius: 50%; background: #e9ece6; box-shadow: inset 0 0 0 2px #d5dbd3; }
+.pin-dots i.on { background: var(--coral); box-shadow: inset 0 0 0 2px #c9473a; }
+.pin-dots.shake { animation: pinShake 0.32s ease; }
+.pin-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 320px; margin: 0 auto; }
+.pin-keys button {
+  height: 62px; border-radius: 18px; background: #fff; border: 1px solid #e6eae4;
+  font-size: 24px; font-weight: 800; color: var(--ink); box-shadow: 0 2px 0 #e3e7e1;
+}
+.pin-keys button:active { transform: translateY(2px); box-shadow: none; background: #f4f5f2; }
+.pin-keys .sp { visibility: hidden; }
+.pin-msg { min-height: 20px; margin-top: 12px; font-size: 13px; font-weight: 700; color: var(--red); }
+@keyframes pinShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+
