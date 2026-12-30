@@ -10,7 +10,7 @@
    ============================================================ */
 'use strict';
 
-const VERSION = 'v1.2.1';
+const VERSION = 'v1.3.0';
 const CACHE_PREFIX = 'pwa-kids-';
 const CACHE = CACHE_PREFIX + VERSION;
 
