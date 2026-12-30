@@ -83,7 +83,7 @@
   box.className = 'kg-box';
   var label = document.createElement('b');
   var value = document.createElement('span');
-  if (st.missing.length) {
+  if (st.source !== 'lock' && st.missing.length) {
     label.textContent = '어제 남은 일과';
     value.textContent = st.missing.join(' · ');
     box.appendChild(label);

@@ -2198,7 +2198,7 @@
     const missing = st ? st.missing : [];
     const body = h('div');
     body.appendChild(sheetHead('🔒 오늘은 게임 잠김', '어제 일과를 다 하면 열려요'));
-    if (missing.length) {
+    if (!(st && st.source === 'lock') && missing.length) {
       body.appendChild(h('div', { class: 'sheet-block' },
         h('h4', { text: '어제 남은 일과' }),
         h('p', { style: 'font-size:17px;font-weight:800;color:#133c3c', text: missing.join(' · ') })
