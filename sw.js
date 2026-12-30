@@ -10,8 +10,8 @@
    ============================================================ */
 'use strict';
 
-/* v1.5.0: Supabase 가족 실시간 동기화 연결 (config.js 3값 + 10초 폴링) */
-const VERSION = 'v1.5.0';
+/* v1.5.1: 여립 1/3부터 올림영어 화·목·금 15:00–17:00 · 할아버지수학 월·수 15:00–17:00 */
+const VERSION = 'v1.5.1';
 const CACHE_PREFIX = 'pwa-kids-';
 const CACHE = CACHE_PREFIX + VERSION;
 

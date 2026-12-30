@@ -68,14 +68,14 @@
     {
       id: 'yeo_olym1212', child: 'yeorip', title: '영어',
       days: [2, 4, 5], start: '15:00', end: '16:30',
-      from: '2026-12-01', until: '2027-01-03', place: '올림영어',
+      from: '2026-12-01', until: '2027-01-02', place: '올림영어',
       cancels: ['2026-12-29', '2026-12-31', '2027-01-01'],
       note: '이번 주 휴강'
     },
     {
       id: 'yeo_olym', child: 'yeorip', title: '영어',
       days: [2, 4, 5], start: '15:00', end: '17:00',
-      from: '2027-01-05', until: '2027-12-31', place: '올림영어'
+      from: '2027-01-03', until: '2027-12-31', place: '올림영어'
     },
     {
       id: 'yeo_gm_mon', child: 'yeorip', title: '할아버지수학',
@@ -84,6 +84,11 @@
     {
       id: 'yeo_gm_thu', child: 'yeorip', title: '할아버지수학',
       dates: ['2026-12-31'], start: '15:00', end: '16:30', note: '이번 주만'
+    },
+    {
+      id: 'yeo_gm', child: 'yeorip', title: '할아버지수학',
+      days: [1, 3], start: '15:00', end: '17:00',
+      from: '2027-01-03', until: '2027-12-31'
     }
   ];
 
