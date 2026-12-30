@@ -12,13 +12,13 @@
    ============================================================ */
 window.PWA_CONFIG = {
   /* --- 가족 클라우드 동기화 (Supabase REST, app_kv 테이블) --- */
-  supabaseUrl: '',        // 비워 두면 로컬 전용 모드
-  supabaseAnonKey: '',    // 비워 두면 로컬 전용 모드
-  familyId: '',           // 비워 두면 로컬 전용 모드
+  supabaseUrl: 'https://ulcwtwmmllbmikfzknmg.supabase.co',   // 비워 두면 로컬 전용 모드
+  supabaseAnonKey: 'sb_publishable_Uh8AQqVGPqzoKL5F_baTPg_JKKCBaUY',   // 비워 두면 로컬 전용 모드
+  familyId: 'bae-family-m7juc4s0e012',   // 비워 두면 로컬 전용 모드
   syncTable: 'app_kv',    // supabase_schema.sql 의 테이블 이름
 
   /* --- 동기화 동작 --- */
-  pollMs: 25000,          // 화면이 보이는 동안 가볍게 확인하는 주기(ms). 최소 10000
+  pollMs: 10000,          // 화면이 보이는 동안 가볍게 확인하는 주기(ms). 최소 10000
   pushDebounceMs: 700,    // 변경 후 서버로 보내기까지 기다리는 시간(ms)
 
   /* --- 가벼운 가족 PIN 잠금 (선택) --- */

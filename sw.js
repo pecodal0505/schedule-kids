@@ -10,8 +10,8 @@
    ============================================================ */
 'use strict';
 
-/* v1.4.0: 아이별 전용 화면(rye/yeo) · 부모 4자리 PIN · 어제 일과 보상 게임 잠금 */
-const VERSION = 'v1.4.0';
+/* v1.5.0: Supabase 가족 실시간 동기화 연결 (config.js 3값 + 10초 폴링) */
+const VERSION = 'v1.5.0';
 const CACHE_PREFIX = 'pwa-kids-';
 const CACHE = CACHE_PREFIX + VERSION;
 
