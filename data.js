@@ -33,6 +33,14 @@
       note: '1/13부터 수 17:10'
     },
     {
+      id: 'rye_engwrite_jan2', child: 'ryeoeun', title: '영어글쓰기',
+      dates: ['2027-01-02'], start: '09:30', end: '11:00'
+    },
+    {
+      id: 'rye_reading_jan2', child: 'ryeoeun', title: '필독서',
+      dates: ['2027-01-02'], start: '11:30', end: '13:00'
+    },
+    {
       id: 'rye_grandmath', child: 'ryeoeun', title: '할아버지수학',
       dates: ['2026-12-30', '2027-01-01', '2027-01-06', '2027-01-08'],
       start: '15:30', end: '18:00', note: '이번 주·다음 주만'
