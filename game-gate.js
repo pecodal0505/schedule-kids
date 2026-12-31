@@ -1,7 +1,7 @@
 /* ============================================================
    아이들 일정 · 비스킷 — 게임 입구 잠금 게이트 (game-gate.js)
    ------------------------------------------------------------
-   · 게임 페이지(biscuit-jump, biscuit-scratch)에서 ?kid=rye|yeo 로
+   · 게임 페이지(biscuit-jump, biscuit-scratch, biscuit-tetris)에서 ?kid=rye|yeo 로
      들어온 경우에만 동작한다. (부모님 모드 = kid 파라미터 없음 → 통과)
    · 뒤로 가기 링크를 그 아이 전용 화면(rye.html / yeo.html)으로 바꾼다.
    · 어제 일과가 남아있으면 게임 대신 짧은 잠금 안내를 보여준다.
@@ -33,9 +33,11 @@
     if (child === 'yeorip') {
       window.sessionStorage.setItem('bj_player', 'yeo');
       window.localStorage.setItem('bs_player', 'yeo');
+      window.sessionStorage.setItem('bt_player', 'yeo');
     } else {
       window.sessionStorage.setItem('bj_player', 'rye');
       window.localStorage.setItem('bs_player', 'rye');
+      window.sessionStorage.setItem('bt_player', 'rye');
     }
   } catch (e) {}
 

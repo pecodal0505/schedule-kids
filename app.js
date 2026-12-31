@@ -1008,8 +1008,20 @@
       'aria-label': '비스킷 스크래치 리듬게임 열기'
     }, '🎵 비스킷 스크래치');
   }
+  function tetrisLink() {
+    if (gameBlocked()) {
+      return h('button', {
+        type: 'button', class: 'jump-link tetris-link locked', 'data-act': 'game-locked',
+        'aria-label': '비스킷 테트리스 잠김 — 어제 일과 확인'
+      }, '🔒 비스킷 테트리스');
+    }
+    return h('a', {
+      class: 'jump-link tetris-link', href: gameHref('biscuit-tetris/index.html'),
+      'aria-label': '비스킷 테트리스 게임 열기'
+    }, '🐱 비스킷 테트리스');
+  }
   function gameLinks() {
-    return h('div', { class: 'head-links' }, jumpLink(), scratchLink());
+    return h('div', { class: 'head-links' }, jumpLink(), scratchLink(), tetrisLink());
   }
   function parentHead() {
     const right = h('div', { style: 'display:flex;flex-direction:column;align-items:flex-end;gap:6px' },
@@ -1591,7 +1603,7 @@
   }
   function kidTabs() {
     const tabs = [['today', '오늘'], ['challenge', '챌린지'], ['english', '영어'], ['korean', S.kid === 'yeorip' ? '국어·한자' : '한자']];
-    const row = h('div', { class: 'filters compact' });
+    const row = h('div', { class: 'filters compact kid-tabs' });
     tabs.forEach(function (it) {
       row.appendChild(h('button', {
         class: 'chip' + (S.kidTab === it[0] ? ' on' : ''),
@@ -1601,6 +1613,7 @@
     if (gameBlocked()) {
       row.appendChild(h('button', { class: 'chip jump-chip locked', type: 'button', 'data-act': 'game-locked', 'aria-label': '비스킷 점프 잠김' }, '🔒 비스킷 점프'));
       row.appendChild(h('button', { class: 'chip jump-chip scratch-chip locked', type: 'button', 'data-act': 'game-locked', 'aria-label': '비스킷 스크래치 잠김' }, '🔒 비스킷 스크래치'));
+      row.appendChild(h('button', { class: 'chip jump-chip tetris-chip locked', type: 'button', 'data-act': 'game-locked', 'aria-label': '비스킷 테트리스 잠김' }, '🔒 비스킷 테트리스'));
     } else {
       row.appendChild(h('a', {
         class: 'chip jump-chip', href: gameHref('biscuit-jump/index.html'),
@@ -1610,6 +1623,10 @@
         class: 'chip jump-chip scratch-chip', href: gameHref('biscuit-scratch/index.html'),
         'aria-label': '비스킷 스크래치 리듬게임 열기'
       }, '🎵 비스킷 스크래치'));
+      row.appendChild(h('a', {
+        class: 'chip jump-chip tetris-chip', href: gameHref('biscuit-tetris/index.html'),
+        'aria-label': '비스킷 테트리스 게임 열기'
+      }, '🐱 비스킷 테트리스'));
     }
     return row;
   }

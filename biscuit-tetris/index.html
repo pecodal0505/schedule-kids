@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="ko" data-wide data-pwa-surface="game">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1c1436">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="비스킷 테트리스">
+<meta name="format-detection" content="telephone=no">
+<title>비스킷 테트리스 · 아이들 일정</title>
+
+<!-- PWA (일정 앱과 같은 manifest/icon 을 공유) -->
+<link rel="manifest" href="../manifest.json">
+<link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon-180.png?v=1.5.2">
+<link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png?v=1.5.2">
+
+<!-- 웹폰트: Jua(로고) + Pretendard (CDN이 막히면 시스템 한글 폰트로 대체) -->
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body class="who-rye">
+<div id="app">
+
+<!-- ================= 타이틀 화면 ================= -->
+<section id="screen-title" class="screen title-screen">
+  <header class="topbar">
+    <a id="back-link" class="back-link" href="../index.html" aria-label="일정으로 돌아가기">← 일정으로</a>
+    <div class="top-actions">
+      <button id="btn-mute-title" class="icon-btn" type="button" aria-label="소리 끄기" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.2 6a8.6 8.6 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="title-logo">
+    <div class="title-cat" aria-hidden="true"><canvas id="title-cat"></canvas></div>
+    <h1 class="logo">비스킷 테트리스</h1>
+    <p class="tagline">고양이 블록 특별판 · 발바닥·간식 블록</p>
+  </div>
+
+  <div class="title-panel">
+    <div class="title-blocks" id="title-blocks" aria-hidden="true"></div>
+    <div class="who-pick" role="group" aria-label="누가 플레이할까요?">
+      <button id="pick-rye" class="who-btn rye on" type="button" aria-pressed="true">려은</button>
+      <button id="pick-yeo" class="who-btn yeo" type="button" aria-pressed="false">여립</button>
+    </div>
+    <div class="bests">
+      <div class="best-card rye"><span class="nm">려은</span><span id="best-rye" class="val">0</span></div>
+      <div class="best-card yeo"><span class="nm">여립</span><span id="best-yeo" class="val">0</span></div>
+      <div class="best-card all"><span class="nm">최고</span><span id="best-all" class="val">0</span></div>
+    </div>
+    <button id="btn-play" class="big-btn" type="button">PLAY</button>
+    <p class="title-hint">줄을 맞추면 비스킷이 야옹! · 4줄이면 퍼팩트냥!</p>
+    <p class="title-credit">PC에서는 ← → ↓ ↑ · Space · C 홀드 · P 일시정지</p>
+  </div>
+</section>
+
+<!-- ================= 플레이 화면 ================= -->
+<section id="screen-play" class="screen play-screen hidden">
+  <header class="topbar">
+    <button id="btn-back-title" class="back-link" type="button" aria-label="처음으로">← 처음으로</button>
+    <div class="top-actions">
+      <button id="btn-bgm" class="icon-btn" type="button" aria-label="음악 켜기/끄기" aria-pressed="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.6" fill="currentColor"/><circle cx="16.5" cy="16" r="2.6" fill="currentColor"/><path class="bgm-slash" d="M3 3l18 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </button>
+      <button id="btn-mute" class="icon-btn" type="button" aria-label="소리 끄기" aria-pressed="false">
+        <svg class="ico ico-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.2 6a8.6 8.6 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        <svg class="ico ico-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </button>
+      <button id="btn-pause" class="icon-btn" type="button" aria-label="일시정지">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1.2" fill="currentColor"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="hud">
+    <div class="stat score"><span class="k">SCORE</span><span id="hud-score" class="v">0</span></div>
+    <div class="stat"><span class="k">LEVEL</span><span id="hud-level" class="v">1</span></div>
+    <div class="stat"><span class="k">LINES</span><span id="hud-lines" class="v">0</span></div>
+    <div class="stat best"><span class="k">BEST</span><span id="hud-best" class="v">0</span></div>
+  </div>
+
+  <main class="arena">
+    <aside class="side left">
+      <button id="hold-box" class="mini-box hold-box" type="button" aria-label="홀드 (C 키)" aria-pressed="false">
+        <span class="box-title">HOLD</span>
+        <canvas id="hold-canvas"></canvas>
+      </button>
+      <div class="cat-box" id="cat-box">
+        <canvas id="cat-canvas" aria-label="비스킷 고양이"></canvas>
+        <div id="bubble" class="bubble hidden" aria-live="polite">야옹!</div>
+      </div>
+    </aside>
+
+    <div class="board-wrap" id="board-wrap">
+      <canvas id="board" aria-label="비스킷 테트리스 게임판">비스킷 테트리스를 하려면 자바스크립트가 필요해요.</canvas>
+      <div id="banner" class="banner hidden" aria-live="polite"></div>
+      <div id="audio-tip" class="audio-tip hidden" role="status">🔇 소리가 안 나면 화면을 한 번 탭해 주세요</div>
+      <div id="flash" class="flash" aria-hidden="true"></div>
+
+      <!-- 일시정지 -->
+      <div id="pause-overlay" class="overlay hidden">
+        <div class="ov-card">
+          <div class="ov-cat" aria-hidden="true">🐱</div>
+          <h2>잠깐 쉬는 중</h2>
+          <p class="ov-sub">비스킷이 기다리고 있어요</p>
+          <button id="btn-resume" class="btn primary" type="button">계속하기</button>
+          <button id="btn-quit" class="btn ghost" type="button">그만두기</button>
+        </div>
+      </div>
+
+      <!-- 게임 끝 -->
+      <div id="over-overlay" class="overlay hidden">
+        <div class="ov-card">
+          <div id="new-record" class="new-record hidden">🎉 신기록!</div>
+          <h2 id="over-title">게임 끝!</h2>
+          <div class="ov-score"><span>SCORE</span><b id="over-score">0</b></div>
+          <div id="over-meta" class="ov-meta">줄 0 · 레벨 1</div>
+          <div class="ov-best">최고 <b id="over-best">0</b></div>
+          <div id="over-msg" class="ov-msg">냐아~ 다음엔 더 잘할 수 있어!</div>
+          <button id="btn-retry" class="btn primary" type="button">다시하기</button>
+          <button id="btn-home" class="btn ghost" type="button">처음으로</button>
+        </div>
+      </div>
+    </div>
+
+    <aside class="side right">
+      <div class="mini-box next-box">
+        <span class="box-title">NEXT</span>
+        <canvas id="next-canvas"></canvas>
+      </div>
+      <div class="mini-box combo-box">
+        <span class="box-title">COMBO</span>
+        <span id="combo-val" class="combo-val">0</span>
+      </div>
+    </aside>
+  </main>
+
+  <div class="pad" role="group" aria-label="터치 조작">
+    <button id="pad-left" class="pad-btn move" type="button" data-dir="left" aria-label="왼쪽으로">◀</button>
+    <button id="pad-right" class="pad-btn move" type="button" data-dir="right" aria-label="오른쪽으로">▶</button>
+    <button id="pad-rot" class="pad-btn rot" type="button" aria-label="회전">↻</button>
+    <button id="pad-down" class="pad-btn down" type="button" data-dir="down" aria-label="아래로">▼</button>
+    <button id="pad-drop" class="pad-btn drop" type="button" aria-label="바로 떨어뜨리기">⤓</button>
+  </div>
+</section>
+</div>
+
+<script src="../config.js"></script>
+<script src="../sync.js"></script>
+<script src="../data.js"></script>
+<script src="../game-lock.js"></script>
+<script src="../game-gate.js"></script>
+<script src="./core.js"></script>
+<script src="./sprites.js"></script>
+<script src="./game.js"></script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(function () {});
+    });
+  }
+</script>
+</body>
+</html>
