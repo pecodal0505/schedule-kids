@@ -360,23 +360,27 @@ button { border: none; background: none; padding: 0; cursor: pointer; }
 .cal-legend { display: flex; gap: 14px; padding: 10px 6px 0; font-size: 12.5px; color: var(--muted); align-items: center; }
 .cal-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
 
-.wk-scroll { overflow-x: auto; overflow-y: hidden; margin-top: 0; -webkit-overflow-scrolling: touch; min-width: 0; }
-.wk-inner { min-width: 500px; }
-.wk-wrap { display: flex; gap: 3px; }
-.wk-times { width: 30px; flex: 0 0 30px; position: relative; height: 372px; }
-.wk-times span { position: absolute; right: 4px; font-size: 10px; color: #9aa5a1; transform: translateY(-50%); }
-.wk-cols { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
-.wk-col { position: relative; height: 372px; background: #fafbf8; border-radius: 8px; }
+.wk-scroll { overflow: hidden; margin-top: 0; min-width: 0; padding-bottom: 5px; }
+.wk-inner { min-width: 0; width: 100%; }
+.wk-wrap { display: flex; gap: 2px; }
+.wk-times { width: 22px; flex: 0 0 22px; position: relative; height: 372px; }
+.wk-times span { position: absolute; right: 3px; font-size: 9.5px; color: #9aa5a1; transform: translateY(-50%); line-height: 1; }
+.wk-cols { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.wk-col { position: relative; min-width: 0; height: 372px; background: #fafbf8; border-radius: 8px; }
 .wk-col.today { background: #eef5ef; box-shadow: inset 0 0 0 1.5px #b7d3c1; }
-.wk-col-heads { display: grid; grid-template-columns: 30px repeat(7, minmax(0, 1fr)); gap: 3px; margin-bottom: 8px; }
-.wk-col-heads div { text-align: center; font-size: 11px; font-weight: 700; color: #7d8a86; }
+.wk-col-heads { display: grid; grid-template-columns: 22px repeat(7, minmax(0, 1fr)); gap: 2px; margin-bottom: 8px; }
+.wk-col-heads div { min-width: 0; text-align: center; font-size: 11px; font-weight: 700; color: #7d8a86; }
 .wk-col-heads div b { display: block; font-size: 12.5px; color: var(--ink); }
 .wk-col-heads div.today b { color: #14664a; }
 .wk-col-heads div.sun b { color: #c9735f; }
 .wk-ev {
-  position: absolute; border-radius: 5px; overflow: hidden; padding: 2px 3px;
-  font-size: 10px; line-height: 1.2; font-weight: 600; color: #fff; word-break: keep-all;
+  position: absolute; border-radius: 4px; overflow: hidden; padding: 2px 1.5px;
+  font-size: 9.5px; line-height: 1.15; font-weight: 600; color: #fff; word-break: break-all;
 }
+/* 좁은 7일 칸에서 겹치는 일정이 3개 이상일 때: 글자를 더 줄여 한 글자씩 세로로 읽히게 */
+.wk-ev.lanes-3 { padding: 2px 1px; font-size: 8.5px; line-height: 1.12; letter-spacing: -0.3px; }
+.wk-ev.lanes-4 { padding: 1.5px 0.5px; font-size: 7px; line-height: 1.12; letter-spacing: -0.3px; }
+.wk-ev.lanes-5 { padding: 1.5px 0; font-size: 6px; line-height: 1.1; letter-spacing: -0.3px; }
 .wk-ev.coral { background: var(--coral); }
 .wk-ev.blue { background: var(--blue); }
 .wk-ev.off {

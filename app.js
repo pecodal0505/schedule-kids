@@ -1175,7 +1175,7 @@
     const wrap = h('div', { class: 'wk-wrap' });
     const times = h('div', { class: 'wk-times' });
     for (let m = DAY_START; m <= DAY_END; m += 120) {
-      times.appendChild(h('span', { style: 'top:' + (((m - DAY_START) / (DAY_END - DAY_START)) * 100) + '%', text: Math.floor(m / 60) + '시' }));
+      times.appendChild(h('span', { style: 'top:' + (((m - DAY_START) / (DAY_END - DAY_START)) * 100) + '%', text: String(Math.floor(m / 60)) }));
     }
     wrap.appendChild(times);
     const cols = h('div', { class: 'wk-cols' });
@@ -1192,7 +1192,7 @@
         const w = 100 / item.lanes;
         col.appendChild(h('button', {
           type: 'button',
-          class: 'wk-ev ' + (ev.cancelled ? 'off' : KIDS[ev.child].theme),
+          class: 'wk-ev ' + (ev.cancelled ? 'off' : KIDS[ev.child].theme) + (item.lanes >= 3 ? ' lanes-' + Math.min(item.lanes, 5) : ''),
           style: 'top:' + pctTop(ev.start) + '%;height:' + pctHeight(ev.start, ev.end) + '%;left:' + (item.lane * w) + '%;width:' + (w - 3) + '%',
           'data-act': 'open-event:' + ev.id + ':' + d,
           text: ev.title
@@ -2322,6 +2322,21 @@
     return wrap;
   }
 
+  /* 주간 캘린더: 좁은 7일 칸에서 제목이 잘리면 글자를 조금씩 줄여 최대한 다 보이게 */
+  function fitWeekEvents() {
+    const evs = document.querySelectorAll('.wk-ev');
+    for (let i = 0; i < evs.length; i++) {
+      const el = evs[i];
+      let fs = parseFloat(getComputedStyle(el).fontSize) || 9.5;
+      for (let k = 0; k < 8; k++) {
+        if (el.scrollHeight <= el.clientHeight + 0.5 && el.scrollWidth <= el.clientWidth + 0.5) break;
+        if (fs <= 5.5) break;
+        fs = Math.max(5.5, fs - 0.75);
+        el.style.fontSize = fs.toFixed(2) + 'px';
+      }
+    }
+  }
+
   function render() {
     if (DEDICATED && S.locked) { S.mode = 'kid'; S.kid = DEDICATED; }
     const app = document.getElementById('app');
@@ -2335,6 +2350,7 @@
       const b = app.querySelector('[data-play="' + PLAY.id + '"]');
       if (b) { b.classList.add('playing'); PLAY.btn = b; } else { PLAY.btn = null; }
     }
+    fitWeekEvents();
     renderModal();
     window.scrollTo(0, y);
   }
