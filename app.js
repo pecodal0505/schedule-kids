@@ -167,17 +167,23 @@
     if (rule.id === 'rye_engwrite') until = engwriteUntil();
     return date >= from && date <= until;
   }
+  function holidayOf(d) { return (D.HOLIDAYS && D.HOLIDAYS[d]) || ''; }
+  function holidayShort(name) { return String(name || '').replace(' 대체공휴일', ' 대체'); }
   function isCancelled(rule, date) {
     let c = !!(rule.cancels && rule.cancels.indexOf(date) >= 0);
+    if (holidayOf(date) && !rule.allDay) c = true;   /* 공휴일은 학원·수업 자동 휴강 (종일 가족 일정은 유지) */
     if (store.get('off_' + rule.id + '_' + date) === '1') c = true;
     if (store.get('on_' + rule.id + '_' + date) === '1') c = false;
     return c;
   }
   function eventsOn(date, child) {
+    const hol = holidayOf(date);
     const out = [];
     allRules().forEach(function (rule) {
       if (child && child !== 'all' && rule.child !== child) return;
       if (!occursOn(rule, date)) return;
+      const allDay = !!rule.allDay;
+      const cancelled = isCancelled(rule, date);
       out.push({
         key: rule.id + '@' + date,
         rule: rule,
@@ -189,8 +195,10 @@
         end: rule.end || '10:00',
         place: rule.place || '',
         note: rule.note || '',
-        allDay: !!rule.allDay,
-        cancelled: isCancelled(rule, date),
+        allDay: allDay,
+        cancelled: cancelled,
+        holiday: !!hol,
+        cancelReason: cancelled && hol && !allDay ? hol + ' 휴강' : '',
         custom: !!rule.custom,
         confirm: rule.confirmOn === date
       });
@@ -511,7 +519,7 @@
     eventsOn(date, child).forEach(function (ev) {
       list.push({
         id: 'sch_' + ev.id, kind: 'schedule', title: ev.title, tag: '일정',
-        sub: ev.cancelled ? '휴강' : fmtTimeShort(ev.start) + ' – ' + fmtTimeShort(ev.end),
+        sub: ev.cancelled ? (ev.cancelReason || '휴강') : fmtTimeShort(ev.start) + ' – ' + fmtTimeShort(ev.end),
         cancelled: ev.cancelled, ev: ev
       });
     });
@@ -741,6 +749,12 @@
     );
   }
 
+  function holidayBadge(d) {
+    const name = holidayOf(d);
+    if (!name) return null;
+    return h('div', { class: 'hol-badge', text: '🇰🇷 ' + name + ' · 공휴일' });
+  }
+
   function eventRow(ev, mode) {
     const cancelled = ev.cancelled;
     const row = h('div', { class: 'ev-card' + (cancelled ? ' cancel' : ''), 'data-act': 'open-event:' + ev.id + ':' + ev.date, role: 'button', tabindex: '0' });
@@ -754,7 +768,7 @@
     const body = h('div', { class: 'ev-body' });
     const titleRow = h('div', { class: 'ev-title-row' },
       h('div', { class: 'ev-title', text: ev.title }),
-      cancelled ? h('span', { class: 'badge-cancel', text: '휴강' }) : null,
+      cancelled ? h('span', { class: 'badge-cancel', text: ev.cancelReason || '휴강' }) : null,
       ev.confirm ? h('span', { class: 'badge-note', text: store.get('engwrite_decision') === 'last' ? '마지막 수업' : '확인 필요' }) : null,
       ev.note && !cancelled ? h('span', { class: 'badge-note', text: ev.note }) : null
     );
@@ -773,7 +787,7 @@
       ));
     }
     if (cancelled) {
-      if (mode === 'kid') body.appendChild(h('div', { class: 'ev-note-cancel', text: '오늘은 쉬어요' }));
+      if (mode === 'kid') body.appendChild(h('div', { class: 'ev-note-cancel', text: ev.cancelReason ? ev.cancelReason + ' · 오늘은 쉬어요' : '오늘은 쉬어요' }));
     } else if (ev.note && mode === 'kid') {
       body.appendChild(h('div', { class: 'ev-note', text: ev.note }));
     }
@@ -1035,6 +1049,8 @@
   function parentToday() {
     const wrap = h('div');
     wrap.appendChild(filterRow());
+    const hol = holidayBadge(T);
+    if (hol) wrap.appendChild(hol);
     const child = S.filter === 'all' ? null : S.filter;
     wrap.appendChild(heroFor(nextEventFor(child), false));
     wrap.appendChild(daySection(T, child, 'parent', '오늘 일정'));
@@ -1130,12 +1146,15 @@
     const grid = h('div', { class: 'cal-grid' });
     monthGrid(S.calMonth).forEach(function (d) {
       const inMonth = d.slice(0, 7) === S.calMonth.slice(0, 7);
+      const hol = holidayOf(d);
       const cell = h('button', {
         type: 'button',
-        class: 'cal-cell' + (inMonth ? '' : ' other') + (d === T ? ' today' : '') + (dow(d) === 0 ? ' sun' : ''),
-        'data-act': 'open-day:' + d
+        class: 'cal-cell' + (inMonth ? '' : ' other') + (d === T ? ' today' : '') + (dow(d) === 0 ? ' sun' : '') + (hol ? ' holiday' : ''),
+        'data-act': 'open-day:' + d,
+        'aria-label': s2d(d).getUTCMonth() + 1 + '월 ' + s2d(d).getUTCDate() + '일' + (hol ? ' ' + hol : '')
       });
       cell.appendChild(h('div', { class: 'cal-num', text: String(s2d(d).getUTCDate()) }));
+      if (hol) cell.appendChild(h('div', { class: 'cal-hol', title: hol, text: holidayShort(hol) }));
       const track = h('div', { class: 'cal-track' });
       layoutLanes(eventsOn(d, child)).forEach(function (item) {
         const ev = item.ev;
@@ -1166,8 +1185,10 @@
     heads.appendChild(h('div'));
     for (let i = 0; i < 7; i++) {
       const d = addDays(start, i);
-      heads.appendChild(h('div', { class: (d === T ? 'today' : '') + (dow(d) === 0 ? ' sun' : '') },
-        h('b', { text: String(s2d(d).getUTCDate()) }), WEEKDAYS[dow(d)]
+      const hol = holidayOf(d);
+      heads.appendChild(h('div', { class: (d === T ? 'today' : '') + (dow(d) === 0 ? ' sun' : '') + (hol ? ' hol' : ''), title: hol || null },
+        h('b', { text: String(s2d(d).getUTCDate()) }), WEEKDAYS[dow(d)],
+        hol ? h('span', { class: 'wk-hol', text: holidayShort(hol) }) : null
       ));
     }
     const inner = h('div', { class: 'wk-inner' });
@@ -1978,6 +1999,8 @@
   function kidContent() {
     if (S.kidTab === 'today') {
       const wrap = h('div');
+      const hol = holidayBadge(T);
+      if (hol) wrap.appendChild(hol);
       wrap.appendChild(heroFor(nextEventFor(S.kid), true));
       wrap.appendChild(daySection(T, S.kid, 'kid', '오늘'));
       wrap.appendChild(h('div', { class: 'sec' }, hwBlock(S.kid, 'kid')));
@@ -2026,6 +2049,8 @@
     const evs = eventsOn(date);
     const body = h('div');
     body.appendChild(sheetHead(fmtDateLong(date), evs.length ? evs.length + '개 일정' : '일정 없음'));
+    const hol = holidayBadge(date);
+    if (hol) body.appendChild(hol);
     if (!evs.length) {
       body.appendChild(h('div', { class: 'ev-empty', text: '일정 없음' }));
     } else {
@@ -2370,7 +2395,7 @@
       store.del('off_' + ruleId + '_' + date);
       store.del('on_' + ruleId + '_' + date);
       const base = !!(ev.rule.cancels && ev.rule.cancels.indexOf(date) >= 0);
-      if (base) store.set('on_' + ruleId + '_' + date, '1');
+      if (base || (holidayOf(date) && !ev.allDay)) store.set('on_' + ruleId + '_' + date, '1');
     } else {
       store.set('off_' + ruleId + '_' + date, '1');
       store.del('on_' + ruleId + '_' + date);

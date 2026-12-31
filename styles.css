@@ -155,6 +155,11 @@ button { border: none; background: none; padding: 0; cursor: pointer; }
   background: var(--red); color: #fff; font-size: 12.5px; font-weight: 700;
   padding: 2px 9px; border-radius: 999px; line-height: 1.5;
 }
+.hol-badge {
+  display: inline-flex; align-items: center; margin: 10px 2px 0; padding: 6px 12px;
+  border-radius: 999px; background: var(--red-soft); border: 1px solid #f3c4bf;
+  color: #b91c1c; font-size: 13px; font-weight: 800; letter-spacing: -0.2px;
+}
 .badge-note {
   background: #f1f3ee; color: #55635f; font-size: 12px; font-weight: 600;
   padding: 2px 8px; border-radius: 999px;
@@ -345,6 +350,14 @@ button { border: none; background: none; padding: 0; cursor: pointer; }
 .cal-cell.other .cal-num { color: #b7c0bc; }
 .cal-cell.today .cal-num { color: #14664a; }
 .cal-cell.sun .cal-num { color: #c9735f; }
+.cal-cell.holiday { background: #fff6f4; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; }
+.cal-cell.holiday.other { background: #fdf6f4; }
+.cal-cell.holiday .cal-num { color: #c62828; }
+.cal-hol {
+  font-size: 6.5px; font-weight: 800; color: #c62828; line-height: 1.15;
+  letter-spacing: -0.6px; white-space: nowrap; margin-top: 1px;
+}
+.cal-cell.holiday .cal-track { top: 27px; }
 .cal-track { position: absolute; left: 2px; right: 2px; top: 18px; bottom: 4px; }
 .cal-ev {
   position: absolute; border-radius: 3px; overflow: hidden;
@@ -373,6 +386,11 @@ button { border: none; background: none; padding: 0; cursor: pointer; }
 .wk-col-heads div b { display: block; font-size: 12.5px; color: var(--ink); }
 .wk-col-heads div.today b { color: #14664a; }
 .wk-col-heads div.sun b { color: #c9735f; }
+.wk-col-heads div.hol, .wk-col-heads div.hol b { color: #c62828; }
+.wk-hol {
+  display: block; font-size: 6.5px; font-weight: 800; line-height: 1.1;
+  letter-spacing: -0.5px; color: #c62828; white-space: nowrap; overflow: hidden;
+}
 .wk-ev {
   position: absolute; border-radius: 4px; overflow: hidden; padding: 2px 1.5px;
   font-size: 9.5px; line-height: 1.15; font-weight: 600; color: #fff; word-break: break-all;
