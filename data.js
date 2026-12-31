@@ -25,13 +25,13 @@
     {
       id: 'rye_essay2', child: 'ryeoeun', title: '논술2',
       days: [3], start: '17:10', end: '18:40',
-      from: '2027-01-13', until: '2027-07-28', place: ''
+      from: '2027-01-06', until: '2027-07-28', place: '',
+      cancels: ['2027-02-24']
     },
     {
       id: 'rye_essay2_thu', child: 'ryeoeun', title: '논술2',
-      dates: ['2026-12-31', '2027-01-07'], start: '15:30', end: '17:00',
-      cancels: ['2027-01-07'],
-      note: '1/13부터 수 17:10'
+      dates: ['2026-12-31'], start: '15:30', end: '17:00',
+      note: '1/6부터 수 17:10'
     },
     {
       id: 'rye_engwrite_jan2', child: 'ryeoeun', title: '영어글쓰기',
@@ -47,7 +47,7 @@
     },
     {
       id: 'rye_grandmath', child: 'ryeoeun', title: '할아버지수학',
-      dates: ['2026-12-30', '2027-01-01', '2027-01-06', '2027-01-08'],
+      dates: ['2026-12-30', '2027-01-08'],
       start: '15:30', end: '18:00', note: '이번 주·다음 주만'
     },
     {
@@ -57,12 +57,13 @@
     },
     {
       id: 'rye_engwrite_makeup', child: 'ryeoeun', title: '영어글쓰기',
-      dates: ['2027-01-11'], start: '10:00', end: '11:30', note: '보강'
+      dates: ['2027-01-11'], start: '17:10', end: '18:40', note: '보강'
     },
     {
       id: 'rye_engwrite', child: 'ryeoeun', title: '영어글쓰기',
       days: [2], start: '10:00', end: '11:30',
       from: '2027-01-12', until: '2027-02-23', place: '',
+      cancels: ['2027-02-23'],
       confirmOn: '2027-02-23'
     },
     {
@@ -76,6 +77,10 @@
       days: [6], start: '10:00', end: '12:00',
       from: '2027-01-09', until: '2027-12-31', place: '',
       cancels: ['2027-01-30']
+    },
+    {
+      id: 'rye_art_jan2', child: 'ryeoeun', title: '미술',
+      dates: ['2027-01-02'], start: '14:00', end: '16:00'
     },
     {
       id: 'rye_grad', child: 'ryeoeun', title: '졸업식',
