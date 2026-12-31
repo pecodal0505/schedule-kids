@@ -1170,8 +1170,8 @@
         h('b', { text: String(s2d(d).getUTCDate()) }), WEEKDAYS[dow(d)]
       ));
     }
-    card.appendChild(heads);
     const inner = h('div', { class: 'wk-inner' });
+    inner.appendChild(heads);
     const wrap = h('div', { class: 'wk-wrap' });
     const times = h('div', { class: 'wk-times' });
     for (let m = DAY_START; m <= DAY_END; m += 120) {

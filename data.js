@@ -14,7 +14,7 @@
       id: 'rye_essay1', child: 'ryeoeun', title: '논술1',
       days: [1], start: '15:30', end: '17:00',
       from: '2026-12-01', until: '2027-12-31', place: '',
-      cancels: ['2027-02-22']
+      cancels: ['2027-02-01', '2027-02-22']
     },
     {
       id: 'rye_science', child: 'ryeoeun', title: '과학',
@@ -74,12 +74,18 @@
     {
       id: 'rye_art', child: 'ryeoeun', title: '미술',
       days: [6], start: '10:00', end: '12:00',
-      from: '2027-01-09', until: '2027-12-31', place: ''
+      from: '2027-01-09', until: '2027-12-31', place: '',
+      cancels: ['2027-01-30']
     },
     {
       id: 'rye_grad', child: 'ryeoeun', title: '졸업식',
       dates: ['2027-01-07'], start: '09:00', end: '12:00',
       allDay: true, note: '오전'
+    },
+    {
+      id: 'rye_ski', child: 'ryeoeun', title: '스키장',
+      dates: ['2027-01-30', '2027-01-31', '2027-02-01'], start: '09:00', end: '18:00',
+      allDay: true, note: '가족 여행'
     },
 
     /* ---------------- 김여립 ---------------- */
@@ -106,7 +112,19 @@
     {
       id: 'yeo_gm', child: 'yeorip', title: '할아버지수학',
       days: [1, 3], start: '15:00', end: '17:00',
-      from: '2027-01-03', until: '2027-12-31'
+      from: '2027-01-03', until: '2027-12-31',
+      cancels: ['2027-02-01']
+    },
+    {
+      id: 'yeo_baseball', child: 'yeorip', title: '야구',
+      days: [6], start: '10:00', end: '12:00',
+      from: '2026-12-01', until: '2027-12-31',
+      cancels: ['2027-01-30']
+    },
+    {
+      id: 'yeo_ski', child: 'yeorip', title: '스키장',
+      dates: ['2027-01-30', '2027-01-31', '2027-02-01'], start: '09:00', end: '18:00',
+      allDay: true, note: '가족 여행'
     }
   ];
 

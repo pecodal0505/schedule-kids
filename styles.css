@@ -360,15 +360,15 @@ button { border: none; background: none; padding: 0; cursor: pointer; }
 .cal-legend { display: flex; gap: 14px; padding: 10px 6px 0; font-size: 12.5px; color: var(--muted); align-items: center; }
 .cal-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
 
-.wk-scroll { overflow-x: auto; overflow-y: hidden; margin-top: 8px; -webkit-overflow-scrolling: touch; min-width: 0; }
+.wk-scroll { overflow-x: auto; overflow-y: hidden; margin-top: 0; -webkit-overflow-scrolling: touch; min-width: 0; }
 .wk-inner { min-width: 500px; }
-.wk-wrap { display: flex; gap: 0; }
+.wk-wrap { display: flex; gap: 3px; }
 .wk-times { width: 30px; flex: 0 0 30px; position: relative; height: 372px; }
 .wk-times span { position: absolute; right: 4px; font-size: 10px; color: #9aa5a1; transform: translateY(-50%); }
-.wk-cols { flex: 1; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.wk-cols { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
 .wk-col { position: relative; height: 372px; background: #fafbf8; border-radius: 8px; }
 .wk-col.today { background: #eef5ef; box-shadow: inset 0 0 0 1.5px #b7d3c1; }
-.wk-col-heads { display: grid; grid-template-columns: 30px repeat(7, minmax(0, 1fr)); gap: 3px; margin-bottom: 4px; }
+.wk-col-heads { display: grid; grid-template-columns: 30px repeat(7, minmax(0, 1fr)); gap: 3px; margin-bottom: 8px; }
 .wk-col-heads div { text-align: center; font-size: 11px; font-weight: 700; color: #7d8a86; }
 .wk-col-heads div b { display: block; font-size: 12.5px; color: var(--ink); }
 .wk-col-heads div.today b { color: #14664a; }
