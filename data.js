@@ -42,6 +42,11 @@
       dates: ['2027-01-02'], start: '11:30', end: '13:00'
     },
     {
+      id: 'rye_reading_jan4', child: 'ryeoeun', title: '필독서',
+      dates: ['2027-01-04'],
+      start: '17:10', end: '18:40', note: '보강'
+    },
+    {
       id: 'rye_orientation', child: 'ryeoeun', title: '반송여중 예비소집일',
       dates: ['2027-01-07'], start: '14:00', end: '15:00'
     },
