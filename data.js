@@ -51,6 +51,11 @@
       start: '15:30', end: '18:00', note: '이번 주·다음 주만'
     },
     {
+      id: 'rye_grandmath_jan5', child: 'ryeoeun', title: '할아버지수학',
+      dates: ['2027-01-05'],
+      start: '17:00', end: '19:00', note: '종료 시각 확인 필요'
+    },
+    {
       id: 'rye_smath', child: 'ryeoeun', title: '상승수학',
       days: [2, 4], start: '17:00', end: '19:00',
       from: '2027-01-12', until: '2027-12-31', place: ''
